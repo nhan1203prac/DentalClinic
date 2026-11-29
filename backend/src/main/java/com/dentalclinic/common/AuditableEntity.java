@@ -14,5 +14,5 @@ import lombok.Setter;
 public abstract class AuditableEntity extends CreatedEntity {
     @UpdateTimestamp
     @Column(name = "ngay_cap_nhat", nullable = false)
-    private LocalDateTime ngayCapNhat;
+    private LocalDateTime updatedAt;
 }

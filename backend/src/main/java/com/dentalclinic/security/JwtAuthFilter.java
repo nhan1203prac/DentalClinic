@@ -11,7 +11,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-import com.dentalclinic.taikhoan.repository.TaiKhoanRepository;
+import com.dentalclinic.account.repository.AccountRepository;
 
 @Component
 @RequiredArgsConstructor
@@ -19,7 +19,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     private static final String BEARER = "Bearer ";
 
     private final JwtService jwtService;
-    private final TaiKhoanRepository taiKhoanRepository;
+    private final AccountRepository accountRepository;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -29,7 +29,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             Integer accountId = jwtService.accountIdFromAccess(header.substring(BEARER.length()));
             if (accountId != null) {
                 // BR-05: đọc lại từ CSDL để tài khoản vừa bị khóa mất hiệu lực ngay, không đợi token hết hạn
-                taiKhoanRepository.findById(accountId).map(UserPrincipal::of).filter(UserPrincipal::isEnabled)
+                accountRepository.findById(accountId).map(UserPrincipal::of).filter(UserPrincipal::isEnabled)
                         .ifPresent(principal -> SecurityContextHolder.getContext().setAuthentication(
                                 new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities())));
             }

@@ -14,5 +14,5 @@ import lombok.Setter;
 public abstract class CreatedEntity {
     @CreationTimestamp
     @Column(name = "ngay_tao", nullable = false, updatable = false)
-    private LocalDateTime ngayTao;
+    private LocalDateTime createdAt;
 }

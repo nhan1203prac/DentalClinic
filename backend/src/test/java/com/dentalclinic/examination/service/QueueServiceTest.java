@@ -1,0 +1,111 @@
+package com.dentalclinic.examination.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import com.dentalclinic.patient.entity.Patient;
+import com.dentalclinic.common.AppException;
+import com.dentalclinic.common.ResponseCode;
+import com.dentalclinic.appointment.entity.Appointment;
+import com.dentalclinic.appointment.entity.AppointmentStatus;
+import com.dentalclinic.appointment.repository.AppointmentDetailRepository;
+import com.dentalclinic.appointment.repository.AppointmentRepository;
+import com.dentalclinic.examination.entity.ExamRecord;
+import com.dentalclinic.examination.repository.ExamRecordRepository;
+import com.dentalclinic.schedule.entity.WorkSchedule;
+import com.dentalclinic.security.UserPrincipal;
+import com.dentalclinic.account.entity.Doctor;
+import com.dentalclinic.account.entity.Account;
+import com.dentalclinic.account.repository.DoctorRepository;
+
+// BR-31: vòng đời lượt khám do bác sĩ chuyển
+class QueueServiceTest {
+    private static final UserPrincipal DOCTOR = new UserPrincipal(3, "bs", "bac_si", true);
+
+    private ExamRecordRepository examRecordRepository;
+    private AppointmentRepository appointmentRepository;
+    private QueueService service;
+
+    @BeforeEach
+    void setUp() {
+        examRecordRepository = mock(ExamRecordRepository.class);
+        appointmentRepository = mock(AppointmentRepository.class);
+        service = new QueueService(examRecordRepository, appointmentRepository, mock(AppointmentDetailRepository.class),
+                mock(DoctorRepository.class), Clock.systemUTC());
+    }
+
+    private Appointment appointment(AppointmentStatus status, int doctorAccountId) {
+        Account account = new Account();
+        account.setAccountId(doctorAccountId);
+        Doctor doctor = new Doctor();
+        doctor.setAccount(account);
+        WorkSchedule schedule = new WorkSchedule();
+        schedule.setDoctor(doctor);
+        schedule.setWorkDate(LocalDate.of(2026, 11, 29));
+        Appointment appointment = new Appointment();
+        appointment.setAppointmentId(1);
+        appointment.setPatient(new Patient());
+        appointment.setWorkSchedule(schedule);
+        appointment.setAppointmentTime(LocalTime.of(9, 0));
+        appointment.setStatus(status);
+        ExamRecord record = new ExamRecord();
+        record.setAppointment(appointment);
+        record.setQueueNumber(1);
+        when(appointmentRepository.findDetailById(1)).thenReturn(Optional.of(appointment));
+        when(examRecordRepository.findByAppointment_AppointmentId(1)).thenReturn(Optional.of(record));
+        return appointment;
+    }
+
+    private ResponseCode codeOf(AppointmentStatus next) {
+        return assertThrows(AppException.class, () -> service.changeStatus(1, next, DOCTOR)).getResponseCode();
+    }
+
+    @Test
+    void startsThenCompletesAnExam() {
+        Appointment appointment = appointment(AppointmentStatus.da_den, 3);
+
+        assertEquals("dang_kham", service.changeStatus(1, AppointmentStatus.dang_kham, DOCTOR).getStatus());
+        assertEquals("hoan_thanh", service.changeStatus(1, AppointmentStatus.hoan_thanh, DOCTOR).getStatus());
+        assertEquals(AppointmentStatus.hoan_thanh, appointment.getStatus());
+    }
+
+    @Test
+    void rejectsEveryOtherTransition() {
+        for (AppointmentStatus from : AppointmentStatus.values()) {
+            for (AppointmentStatus to : AppointmentStatus.values()) {
+                boolean allowed = (from == AppointmentStatus.da_den && to == AppointmentStatus.dang_kham)
+                        || (from == AppointmentStatus.dang_kham && to == AppointmentStatus.hoan_thanh);
+                if (!allowed) {
+                    Appointment appointment = appointment(from, 3);
+                    assertEquals(ResponseCode.INVALID_STATUS_TRANSITION, codeOf(to), from + " -> " + to);
+                    assertEquals(from, appointment.getStatus());
+                }
+            }
+        }
+    }
+
+    @Test
+    void hidesAppointmentOfAnotherDoctor() {
+        Appointment appointment = appointment(AppointmentStatus.da_den, 999);
+
+        assertEquals(ResponseCode.APPOINTMENT_NOT_FOUND, codeOf(AppointmentStatus.dang_kham));
+        assertEquals(AppointmentStatus.da_den, appointment.getStatus());
+    }
+
+    @Test
+    void rejectsAppointmentWithoutExamRecord() {
+        Appointment appointment = appointment(AppointmentStatus.da_den, 3);
+        when(examRecordRepository.findByAppointment_AppointmentId(1)).thenReturn(Optional.empty());
+
+        assertEquals(ResponseCode.INVALID_STATUS_TRANSITION, codeOf(AppointmentStatus.dang_kham));
+        assertEquals(AppointmentStatus.da_den, appointment.getStatus());
+    }
+}

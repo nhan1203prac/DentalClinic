@@ -11,7 +11,7 @@ import java.util.Date;
 import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import com.dentalclinic.taikhoan.entity.TaiKhoan;
+import com.dentalclinic.account.entity.Account;
 
 @Service
 public class JwtService {
@@ -42,11 +42,11 @@ public class JwtService {
         this.key = Keys.hmacShaKeyFor(bytes);
     }
 
-    public String createAccessToken(TaiKhoan account) {
+    public String createAccessToken(Account account) {
         return create(account, ACCESS, accessTtl);
     }
 
-    public String createRefreshToken(TaiKhoan account) {
+    public String createRefreshToken(Account account) {
         return create(account, REFRESH, refreshTtl);
     }
 
@@ -67,12 +67,12 @@ public class JwtService {
         return accountId(token, REFRESH);
     }
 
-    private String create(TaiKhoan account, String tokenType, Duration ttl) {
+    private String create(Account account, String tokenType, Duration ttl) {
         Date now = new Date();
         return Jwts.builder()
-                .subject(String.valueOf(account.getMaTaiKhoan()))
+                .subject(String.valueOf(account.getAccountId()))
                 .claim(TOKEN_TYPE_CLAIM, tokenType)
-                .claim("vaiTro", account.getVaiTro().name())
+                .claim("role", account.getRole().name())
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + ttl.toMillis()))
                 .signWith(key)

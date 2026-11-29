@@ -1,0 +1,61 @@
+package com.dentalclinic.appointment.repository;
+
+import java.time.LocalTime;
+import java.util.Collection;
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import com.dentalclinic.appointment.entity.Appointment;
+import com.dentalclinic.appointment.entity.AppointmentStatus;
+
+public interface AppointmentRepository extends JpaRepository<Appointment, Integer> {
+
+    List<Appointment> findByWorkSchedule_ScheduleIdAndStatusInOrderByAppointmentTime(Integer scheduleId,
+            Collection<AppointmentStatus> statuses);
+
+    long countByWorkSchedule_ScheduleId(Integer scheduleId);
+
+    long countByWorkSchedule_ScheduleIdAndStatusNot(Integer scheduleId, AppointmentStatus status);
+
+    // Giờ các lịch hẹn còn hiệu lực của một buổi làm việc (khung đã bị giữ chỗ)
+    @Query("select l.appointmentTime from Appointment l where l.workSchedule.scheduleId = :scheduleId and l.status <> :cancelled")
+    List<LocalTime> findBookedTimes(@Param("scheduleId") Integer scheduleId,
+            @Param("cancelled") AppointmentStatus cancelled);
+
+    // BR-23: số lịch hẹn còn hiệu lực của một người khám vào đúng ngày và giờ, với mọi bác sĩ
+    @Query("""
+            select count(l) from Appointment l
+            where l.patient.patientId = :patientId and l.workSchedule.workDate = :date
+              and l.appointmentTime = :time and l.status <> :cancelled""")
+    long countActiveAt(@Param("patientId") Integer patientId, @Param("date") java.time.LocalDate date,
+            @Param("time") LocalTime time, @Param("cancelled") AppointmentStatus cancelled);
+
+    // Mọi lịch hẹn của các người khám thuộc một tài khoản, mới nhất trước; kèm sẵn người khám và bác sĩ
+    @Query("""
+            select l from Appointment l join fetch l.patient p join fetch l.workSchedule s join fetch s.doctor
+            where p.account.accountId = :accountId
+            order by s.workDate desc, l.appointmentTime desc""")
+    List<Appointment> findByAccount(@Param("accountId") Integer accountId);
+
+    @Query("""
+            select l from Appointment l join fetch l.patient p join fetch l.workSchedule s join fetch s.doctor
+            where l.appointmentId = :id""")
+    java.util.Optional<Appointment> findDetailById(@Param("id") Integer id);
+
+    // Lịch hẹn của một ngày cho màn tiếp nhận; kèm người khám, tài khoản (SĐT) và bác sĩ
+    @Query("""
+            select l from Appointment l join fetch l.patient p join fetch p.account
+              join fetch l.workSchedule s join fetch s.doctor
+            where s.workDate = :date and l.status <> :excluded
+            order by l.appointmentTime, l.appointmentId""")
+    List<Appointment> findByDate(@Param("date") java.time.LocalDate date, @Param("excluded") AppointmentStatus excluded);
+
+    // Mỗi phần tử: [scheduleId, số lịch hẹn còn hiệu lực]
+    @Query("""
+            select l.workSchedule.scheduleId, count(l) from Appointment l
+            where l.workSchedule.scheduleId in :scheduleIds and l.status <> :cancelled
+            group by l.workSchedule.scheduleId""")
+    List<Object[]> countActiveBySchedule(@Param("scheduleIds") Collection<Integer> scheduleIds,
+            @Param("cancelled") AppointmentStatus cancelled);
+}

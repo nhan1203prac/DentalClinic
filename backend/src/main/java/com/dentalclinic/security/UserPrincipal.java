@@ -9,29 +9,29 @@ import lombok.ToString;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
-import com.dentalclinic.taikhoan.entity.TaiKhoan;
-import com.dentalclinic.taikhoan.entity.TrangThaiTaiKhoan;
+import com.dentalclinic.account.entity.Account;
+import com.dentalclinic.account.entity.AccountStatus;
 
-// Người dùng đang đăng nhập; controller lấy maTaiKhoan từ đây để kiểm tra quyền sở hữu dữ liệu
+// Người dùng đang đăng nhập; controller lấy accountId từ đây để kiểm tra quyền sở hữu dữ liệu
 @Getter
 @ToString
 @EqualsAndHashCode
 @AllArgsConstructor
 public class UserPrincipal implements UserDetails {
 
-    private final Integer maTaiKhoan;
-    private final String tenDangNhap;
-    private final String vaiTro;
-    private final boolean hoatDong;
+    private final Integer accountId;
+    private final String username;
+    private final String role;
+    private final boolean active;
 
-    public static UserPrincipal of(TaiKhoan account) {
-        return new UserPrincipal(account.getMaTaiKhoan(), account.getTenDangNhap(), account.getVaiTro().name(),
-                account.getTrangThai() == TrangThaiTaiKhoan.hoat_dong);
+    public static UserPrincipal of(Account account) {
+        return new UserPrincipal(account.getAccountId(), account.getUsername(), account.getRole().name(),
+                account.getStatus() == AccountStatus.hoat_dong);
     }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority("ROLE_" + vaiTro.toUpperCase()));
+        return List.of(new SimpleGrantedAuthority("ROLE_" + role.toUpperCase()));
     }
 
     @Override
@@ -41,11 +41,11 @@ public class UserPrincipal implements UserDetails {
 
     @Override
     public String getUsername() {
-        return tenDangNhap;
+        return username;
     }
 
     @Override
     public boolean isEnabled() {
-        return hoatDong;
+        return active;
     }
 }
