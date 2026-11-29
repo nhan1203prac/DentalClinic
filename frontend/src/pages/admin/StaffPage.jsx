@@ -16,8 +16,8 @@ const WORK_STATUS = [
 ]
 
 // Form lưu ngày dạng dayjs, backend nhận yyyy-MM-dd
-function toPayload({ ngayVaoLam, ...rest }) {
-  return { ...rest, ngayVaoLam: ngayVaoLam ? ngayVaoLam.format('YYYY-MM-DD') : null }
+function toPayload({ hireDate, ...rest }) {
+  return { ...rest, hireDate: hireDate ? hireDate.format('YYYY-MM-DD') : null }
 }
 
 export function StaffPage() {
@@ -33,8 +33,8 @@ export function StaffPage() {
   const reload = () => dispatch(fetchStaff())
 
   async function handleSubmit(values) {
-    if (editing.maNhanVien) {
-      await adminApi.updateStaff(editing.maNhanVien, toPayload(values))
+    if (editing.staffId) {
+      await adminApi.updateStaff(editing.staffId, toPayload(values))
       message.success('Đã cập nhật nhân viên')
     } else {
       await adminApi.createStaff(toPayload(values))
@@ -46,26 +46,26 @@ export function StaffPage() {
 
   function handleFieldError(form, e) {
     if (e instanceof ApiError && e.code === 'USERNAME_ALREADY_EXISTS') {
-      form.setFields([{ name: 'tenDangNhap', errors: [e.message] }])
+      form.setFields([{ name: 'username', errors: [e.message] }])
       return true
     }
     return false
   }
 
   const columns = [
-    { title: 'Họ tên', dataIndex: 'hoTen' },
-    { title: 'Tên đăng nhập', dataIndex: 'tenDangNhap', responsive: ['md'] },
-    { title: 'Số điện thoại', dataIndex: 'soDienThoai' },
+    { title: 'Họ tên', dataIndex: 'fullName' },
+    { title: 'Tên đăng nhập', dataIndex: 'username', responsive: ['md'] },
+    { title: 'Số điện thoại', dataIndex: 'phone' },
     { title: 'Email', dataIndex: 'email', responsive: ['lg'], render: (v) => v ?? '—' },
-    { title: 'Ngày vào làm', dataIndex: 'ngayVaoLam', responsive: ['lg'], render: (v) => (v ? dayjs(v).format('DD/MM/YYYY') : '—') },
+    { title: 'Ngày vào làm', dataIndex: 'hireDate', responsive: ['lg'], render: (v) => (v ? dayjs(v).format('DD/MM/YYYY') : '—') },
     {
       title: 'Làm việc',
-      dataIndex: 'trangThaiLamViec',
+      dataIndex: 'employmentStatus',
       render: (v) => (v === 'dang_lam' ? <Tag color="green">Đang làm</Tag> : <Tag>Nghỉ việc</Tag>),
     },
     {
       title: 'Tài khoản',
-      dataIndex: 'trangThaiTaiKhoan',
+      dataIndex: 'accountStatus',
       render: (v) => (v === 'khoa' ? <Tag color="red">Đã khóa</Tag> : <Tag color="blue">Hoạt động</Tag>),
     },
     {
@@ -74,15 +74,15 @@ export function StaffPage() {
       render: (_, row) => (
         <Space size={0}>
           <Button type="link" onClick={() => setEditing(row)}>Sửa</Button>
-          <LockAccountButton accountId={row.maTaiKhoan} locked={row.trangThaiTaiKhoan === 'khoa'} onDone={reload} />
+          <LockAccountButton accountId={row.accountId} locked={row.accountStatus === 'khoa'} onDone={reload} />
         </Space>
       ),
     },
   ]
 
-  const initialValues = editing?.maNhanVien
-    ? { ...editing, ngayVaoLam: editing.ngayVaoLam ? dayjs(editing.ngayVaoLam) : null }
-    : { trangThaiLamViec: 'dang_lam' }
+  const initialValues = editing?.staffId
+    ? { ...editing, hireDate: editing.hireDate ? dayjs(editing.hireDate) : null }
+    : { employmentStatus: 'dang_lam' }
 
   return (
     <>
@@ -91,22 +91,22 @@ export function StaffPage() {
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing({})}>Thêm nhân viên</Button>
       </Space>
       {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
-      <Table rowKey="maNhanVien" columns={columns} dataSource={items} loading={status === 'idle' || status === 'loading'} pagination={false} scroll={{ x: 'max-content' }} />
+      <Table rowKey="staffId" columns={columns} dataSource={items} loading={status === 'idle' || status === 'loading'} pagination={false} scroll={{ x: 'max-content' }} />
 
       <EntityFormModal
-        title={editing?.maNhanVien ? 'Sửa nhân viên' : 'Thêm nhân viên'}
+        title={editing?.staffId ? 'Sửa nhân viên' : 'Thêm nhân viên'}
         open={editing !== null}
         initialValues={initialValues}
         onCancel={() => setEditing(null)}
         onSubmit={handleSubmit}
         onFieldError={handleFieldError}
       >
-        <AccountFields creating={!editing?.maNhanVien} />
-        <Form.Item name="ngayVaoLam" label="Ngày vào làm">
+        <AccountFields creating={!editing?.staffId} />
+        <Form.Item name="hireDate" label="Ngày vào làm">
           <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
         </Form.Item>
-        {editing?.maNhanVien && (
-          <Form.Item name="trangThaiLamViec" label="Trạng thái làm việc" rules={[{ required: true }]}>
+        {editing?.staffId && (
+          <Form.Item name="employmentStatus" label="Trạng thái làm việc" rules={[{ required: true }]}>
             <Select options={WORK_STATUS} />
           </Form.Item>
         )}

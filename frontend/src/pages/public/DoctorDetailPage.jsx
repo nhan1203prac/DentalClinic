@@ -31,19 +31,19 @@ export function DoctorDetailPage() {
       <Link to="/bac-si"><Button type="link" style={{ padding: 0 }}>← Danh sách bác sĩ</Button></Link>
       <Card>
         <Space size={24} align="start" wrap>
-          <Avatar size={120} src={doctor.anhDaiDien} icon={<UserOutlined />} />
+          <Avatar size={120} src={doctor.avatarUrl} icon={<UserOutlined />} />
           <div>
-            <Typography.Title level={2} style={{ marginTop: 0 }}>{doctor.hoTen}</Typography.Title>
+            <Typography.Title level={2} style={{ marginTop: 0 }}>{doctor.fullName}</Typography.Title>
             <Descriptions column={1} size="small">
-              <Descriptions.Item label="Chuyên môn">{doctor.chuyenMon ?? '—'}</Descriptions.Item>
-              <Descriptions.Item label="Bằng cấp">{doctor.bangCap ?? '—'}</Descriptions.Item>
+              <Descriptions.Item label="Chuyên môn">{doctor.specialty ?? '—'}</Descriptions.Item>
+              <Descriptions.Item label="Bằng cấp">{doctor.qualification ?? '—'}</Descriptions.Item>
             </Descriptions>
           </div>
         </Space>
-        {doctor.gioiThieu && (
+        {doctor.introduction && (
           <>
             <Typography.Title level={4}>Giới thiệu</Typography.Title>
-            <Typography.Paragraph style={{ whiteSpace: 'pre-line' }}>{doctor.gioiThieu}</Typography.Paragraph>
+            <Typography.Paragraph style={{ whiteSpace: 'pre-line' }}>{doctor.introduction}</Typography.Paragraph>
           </>
         )}
       </Card>

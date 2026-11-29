@@ -21,7 +21,7 @@ export function RegisterPage() {
       navigate('/dang-nhap', { replace: true })
     } catch (e) {
       if (e instanceof ApiError && e.code === 'USERNAME_ALREADY_EXISTS') {
-        form.setFields([{ name: 'tenDangNhap', errors: [e.message] }])
+        form.setFields([{ name: 'username', errors: [e.message] }])
       } else if (!applyFieldErrors(form, e)) {
         setError(errorMessage(e))
       }
@@ -36,7 +36,7 @@ export function RegisterPage() {
       {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
       <Form form={form} layout="vertical" onFinish={onFinish} requiredMark={false}>
         <Form.Item
-          name="tenDangNhap"
+          name="username"
           label="Tên đăng nhập"
           rules={[
             { required: true, message: 'Nhập tên đăng nhập' },
@@ -47,7 +47,7 @@ export function RegisterPage() {
           <Input autoComplete="username" />
         </Form.Item>
         <Form.Item
-          name="matKhau"
+          name="password"
           label="Mật khẩu"
           rules={[{ required: true, message: 'Nhập mật khẩu' }, { min: 6, max: 72, message: 'Từ 6 đến 72 ký tự' }]}
         >
@@ -56,12 +56,12 @@ export function RegisterPage() {
         <Form.Item
           name="xacNhanMatKhau"
           label="Nhập lại mật khẩu"
-          dependencies={['matKhau']}
+          dependencies={['password']}
           rules={[
             { required: true, message: 'Nhập lại mật khẩu' },
             ({ getFieldValue }) => ({
               validator: (_, value) =>
-                !value || getFieldValue('matKhau') === value
+                !value || getFieldValue('password') === value
                   ? Promise.resolve()
                   : Promise.reject(new Error('Mật khẩu nhập lại không khớp')),
             }),
@@ -70,7 +70,7 @@ export function RegisterPage() {
           <Input.Password autoComplete="new-password" />
         </Form.Item>
         <Form.Item
-          name="soDienThoai"
+          name="phone"
           label="Số điện thoại"
           rules={[{ required: true, message: 'Nhập số điện thoại' }, { pattern: /^[0-9]{9,15}$/, message: 'Gồm 9 đến 15 chữ số' }]}
         >

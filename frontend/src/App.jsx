@@ -34,7 +34,7 @@ const APP_PAGES = {
 // Vào /app thì chuyển tới màn hình đầu tiên trong menu của vai trò
 function AppHome() {
   const { user } = useAuth()
-  const [first] = menuForRole(user.vaiTro)
+  const [first] = menuForRole(user.role)
   return <Navigate to={first.path} replace />
 }
 

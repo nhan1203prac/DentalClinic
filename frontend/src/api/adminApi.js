@@ -11,7 +11,7 @@ export const adminApi = {
   updateDoctor: (id, data) => request({ method: 'PUT', url: `/admin/bac-si/${id}`, data }),
 
   lockAccount: (accountId, lock) =>
-    request({ method: 'PATCH', url: `/admin/tai-khoan/${accountId}/khoa`, data: { khoa: lock } }),
+    request({ method: 'PATCH', url: `/admin/tai-khoan/${accountId}/khoa`, data: { locked: lock } }),
 
   services: () => request({ method: 'GET', url: '/dich-vu' }),
   createService: (data) => request({ method: 'POST', url: '/dich-vu', data }),

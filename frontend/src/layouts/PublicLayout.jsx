@@ -50,7 +50,7 @@ export function PublicLayout() {
               ],
             }}
           >
-            <Button icon={<UserOutlined />}>{user.tenDangNhap} ({ROLE_LABELS[user.vaiTro]})</Button>
+            <Button icon={<UserOutlined />}>{user.username} ({ROLE_LABELS[user.role]})</Button>
           </Dropdown>
         ) : (
           <Space>

@@ -7,16 +7,16 @@ import { formatVnd } from '../../utils/format'
 const COLUMNS = [
   {
     title: 'Dịch vụ',
-    dataIndex: 'tenDichVu',
+    dataIndex: 'serviceName',
     render: (name, row) => (
       <>
         <Typography.Text strong>{name}</Typography.Text>
-        {row.moTa && <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>{row.moTa}</Typography.Paragraph>}
+        {row.description && <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>{row.description}</Typography.Paragraph>}
       </>
     ),
   },
-  { title: 'Thời lượng', dataIndex: 'thoiLuong', width: 120, responsive: ['sm'], render: (minutes) => (minutes ? `${minutes} phút` : '—') },
-  { title: 'Giá', dataIndex: 'gia', width: 150, align: 'right', render: formatVnd },
+  { title: 'Thời lượng', dataIndex: 'durationMinutes', width: 120, responsive: ['sm'], render: (minutes) => (minutes ? `${minutes} phút` : '—') },
+  { title: 'Giá', dataIndex: 'price', width: 150, align: 'right', render: formatVnd },
 ]
 
 export function ServicePricePage() {
@@ -32,7 +32,7 @@ export function ServicePricePage() {
       <Typography.Title level={2}>Dịch vụ và bảng giá</Typography.Title>
       {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
       <Table
-        rowKey="maDichVu"
+        rowKey="serviceId"
         columns={COLUMNS}
         dataSource={items}
         loading={status === 'idle' || status === 'loading'}

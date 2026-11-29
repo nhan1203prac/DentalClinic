@@ -11,7 +11,7 @@ import lombok.Getter;
 @AllArgsConstructor
 public class CheckInDto {
     private final Integer appointmentId;
-    private final LocalDate workDate;
+    private final LocalDate appointmentDate;
     private final LocalTime appointmentTime;
     private final String status;
     private final Integer patientId;

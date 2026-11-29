@@ -19,19 +19,19 @@ export function DetailStep({ patient, draft, onBack, onNext }) {
   async function next() {
     const values = await form.validateFields()
     onNext({
-      history: (values.tienSu ?? []).filter((h) => h?.loaiTienSu && h.tenTienSu?.trim()),
-      reason: values.lyDoKham?.trim() ?? '',
-      serviceIds: values.dichVu ?? [],
+      history: (values.medicalHistories ?? []).filter((h) => h?.historyType && h.historyName?.trim()),
+      reason: values.reason?.trim() ?? '',
+      serviceIds: values.serviceIds ?? [],
     })
   }
 
   return (
     <>
-      {patient?.tienSu.length > 0 && (
+      {patient?.medicalHistories.length > 0 && (
         <div style={{ marginBottom: 16 }}>
-          <Typography.Text type="secondary">Tiền sử đã lưu của {patient.hoTen}: </Typography.Text>
-          {patient.tienSu.map((h, i) => (
-            <Tag key={i}>{historyLabel(h.loaiTienSu)}: {h.tenTienSu}</Tag>
+          <Typography.Text type="secondary">Tiền sử đã lưu của {patient.fullName}: </Typography.Text>
+          {patient.medicalHistories.map((h, i) => (
+            <Tag key={i}>{historyLabel(h.historyType)}: {h.historyName}</Tag>
           ))}
           <Typography.Paragraph type="secondary" style={{ marginTop: 4 }}>
             Tiền sử cũ không sửa ở đây; chỉ thêm mục mới bên dưới nếu có thay đổi.
@@ -42,40 +42,40 @@ export function DetailStep({ patient, draft, onBack, onNext }) {
         form={form}
         layout="vertical"
         requiredMark={false}
-        initialValues={{ tienSu: draft.history, lyDoKham: draft.reason, dichVu: draft.serviceIds }}
+        initialValues={{ medicalHistories: draft.history, reason: draft.reason, serviceIds: draft.serviceIds }}
       >
-        <Form.Item name="lyDoKham" label="Lý do khám" rules={[{ max: 500, message: 'Tối đa 500 ký tự' }]}>
+        <Form.Item name="reason" label="Lý do khám" rules={[{ max: 500, message: 'Tối đa 500 ký tự' }]}>
           <Input.TextArea rows={3} placeholder="Ví dụ: đau răng hàm dưới bên phải" />
         </Form.Item>
-        <Form.Item name="dichVu" label="Dịch vụ muốn đăng ký (không bắt buộc)">
+        <Form.Item name="serviceIds" label="Dịch vụ muốn đăng ký (không bắt buộc)">
           <Select
             mode="multiple"
             allowClear
             loading={status === 'loading'}
             placeholder="Có thể bỏ trống, bác sĩ sẽ tư vấn khi khám"
             optionFilterProp="label"
-            options={services.map((s) => ({ value: s.maDichVu, label: `${s.tenDichVu} – ${formatVnd(s.gia)}` }))}
+            options={services.map((s) => ({ value: s.serviceId, label: `${s.serviceName} – ${formatVnd(s.price)}` }))}
           />
         </Form.Item>
         <Typography.Text strong>Tiền sử cần báo cho bác sĩ</Typography.Text>
-        <Form.List name="tienSu">
+        <Form.List name="medicalHistories">
           {(fields, { add, remove }) => (
             <div style={{ marginTop: 8 }}>
               {fields.map(({ key, name }) => (
                 <Space key={key} align="start" wrap style={{ display: 'flex', marginBottom: 8 }}>
-                  <Form.Item name={[name, 'loaiTienSu']} noStyle initialValue="di_ung">
+                  <Form.Item name={[name, 'historyType']} noStyle initialValue="di_ung">
                     <Select style={{ width: 190 }} options={HISTORY_TYPES} />
                   </Form.Item>
-                  <Form.Item name={[name, 'tenTienSu']} noStyle rules={[{ max: 150, message: 'Tối đa 150 ký tự' }]}>
+                  <Form.Item name={[name, 'historyName']} noStyle rules={[{ max: 150, message: 'Tối đa 150 ký tự' }]}>
                     <Input placeholder="Tên (vd: Penicillin)" style={{ width: 220 }} />
                   </Form.Item>
-                  <Form.Item name={[name, 'ghiChu']} noStyle>
+                  <Form.Item name={[name, 'note']} noStyle>
                     <Input placeholder="Ghi chú" style={{ width: 200 }} />
                   </Form.Item>
                   <Button type="text" danger icon={<MinusCircleOutlined />} onClick={() => remove(name)} aria-label="Xóa mục" />
                 </Space>
               ))}
-              <Button icon={<PlusOutlined />} onClick={() => add({ loaiTienSu: 'di_ung' })}>Thêm tiền sử</Button>
+              <Button icon={<PlusOutlined />} onClick={() => add({ historyType: 'di_ung' })}>Thêm tiền sử</Button>
             </div>
           )}
         </Form.List>

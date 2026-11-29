@@ -32,7 +32,7 @@ export const selectInitializing = (state) => state.auth.initializing
 export const restoreSession = () => async (dispatch) => {
   try {
     const token = await refreshSession()
-    dispatch(sessionRestored(token.taiKhoan))
+    dispatch(sessionRestored(token.account))
   } catch {
     dispatch(sessionRestored(null))
   }
@@ -41,8 +41,8 @@ export const restoreSession = () => async (dispatch) => {
 export const login = (body) => async (dispatch) => {
   const token = await authApi.login(body)
   tokenStore.set(token.accessToken)
-  dispatch(loggedIn(token.taiKhoan))
-  return token.taiKhoan
+  dispatch(loggedIn(token.account))
+  return token.account
 }
 
 export const logout = () => async (dispatch) => {

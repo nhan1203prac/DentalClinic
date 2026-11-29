@@ -46,20 +46,20 @@ export function BookingPage() {
   }, [dispatch])
 
   const update = (patch) => setDraft((d) => ({ ...d, ...patch }))
-  const patient = patients.find((p) => p.maBenhNhan === draft.patientId) ?? null
+  const patient = patients.find((p) => p.patientId === draft.patientId) ?? null
 
   async function submit() {
     setSubmitting(true)
     setError(null)
     try {
       const result = await bookingApi.book({
-        maBenhNhan: draft.patientId ?? undefined,
-        benhNhanMoi: draft.newPatient ?? undefined,
-        tienSu: draft.history,
-        maLich: draft.scheduleId,
-        gioHen: draft.time,
-        lyDoKham: draft.reason || undefined,
-        dichVuDangKy: draft.serviceIds,
+        patientId: draft.patientId ?? undefined,
+        newPatient: draft.newPatient ?? undefined,
+        medicalHistories: draft.history,
+        scheduleId: draft.scheduleId,
+        appointmentTime: draft.time,
+        reason: draft.reason || undefined,
+        serviceIds: draft.serviceIds,
       })
       setBooked(result)
       dispatch(fetchMyPatients())
@@ -95,7 +95,7 @@ export function BookingPage() {
       <Result
         status="success"
         title="Đặt lịch thành công"
-        subTitle={`${booked.tenBenhNhan} khám với ${booked.tenBacSi} lúc ${booked.gioHen.slice(0, 5)} ngày ${dayjs(booked.ngay).format('DD/MM/YYYY')}`}
+        subTitle={`${booked.patientName} khám với ${booked.doctorName} lúc ${booked.appointmentTime.slice(0, 5)} ngày ${dayjs(booked.appointmentDate).format('DD/MM/YYYY')}`}
         extra={[
           <Button type="primary" key="list" onClick={() => navigate('/app/lich-kham')}>Xem lịch khám của tôi</Button>,
           <Button key="again" onClick={restart}>Đặt thêm lịch khác</Button>,

@@ -13,7 +13,7 @@ export function ProtectedRoute({ roles, children }) {
   if (!user) {
     return <Navigate to="/dang-nhap" replace state={{ from: location.pathname }} />
   }
-  if (roles && !roles.includes(user.vaiTro)) {
+  if (roles && !roles.includes(user.role)) {
     return (
       <Result
         status="403"

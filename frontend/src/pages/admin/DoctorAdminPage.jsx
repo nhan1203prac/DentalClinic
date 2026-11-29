@@ -28,8 +28,8 @@ export function DoctorAdminPage() {
   const reload = () => dispatch(fetchDoctorsAdmin())
 
   async function handleSubmit(values) {
-    if (editing.maBacSi) {
-      await adminApi.updateDoctor(editing.maBacSi, values)
+    if (editing.doctorId) {
+      await adminApi.updateDoctor(editing.doctorId, values)
       message.success('Đã cập nhật bác sĩ')
     } else {
       await adminApi.createDoctor(values)
@@ -41,30 +41,30 @@ export function DoctorAdminPage() {
 
   function handleFieldError(form, e) {
     if (e instanceof ApiError && e.code === 'USERNAME_ALREADY_EXISTS') {
-      form.setFields([{ name: 'tenDangNhap', errors: [e.message] }])
+      form.setFields([{ name: 'username', errors: [e.message] }])
       return true
     }
     if (e instanceof ApiError && e.code === 'INVALID_AVATAR_URL') {
-      form.setFields([{ name: 'anhDaiDien', errors: [e.message] }])
+      form.setFields([{ name: 'avatarUrl', errors: [e.message] }])
       return true
     }
     return false
   }
 
   const columns = [
-    { title: '', dataIndex: 'anhDaiDien', width: 64, render: (url) => <Avatar src={url} icon={<UserOutlined />} /> },
-    { title: 'Họ tên', dataIndex: 'hoTen' },
-    { title: 'Chuyên môn', dataIndex: 'chuyenMon', responsive: ['md'], render: (v) => v ?? '—' },
-    { title: 'Số điện thoại', dataIndex: 'soDienThoai', responsive: ['lg'] },
-    { title: 'Tên đăng nhập', dataIndex: 'tenDangNhap', responsive: ['lg'] },
+    { title: '', dataIndex: 'avatarUrl', width: 64, render: (url) => <Avatar src={url} icon={<UserOutlined />} /> },
+    { title: 'Họ tên', dataIndex: 'fullName' },
+    { title: 'Chuyên môn', dataIndex: 'specialty', responsive: ['md'], render: (v) => v ?? '—' },
+    { title: 'Số điện thoại', dataIndex: 'phone', responsive: ['lg'] },
+    { title: 'Tên đăng nhập', dataIndex: 'username', responsive: ['lg'] },
     {
       title: 'Làm việc',
-      dataIndex: 'trangThaiLamViec',
+      dataIndex: 'employmentStatus',
       render: (v) => (v === 'dang_lam' ? <Tag color="green">Đang làm</Tag> : <Tag>Nghỉ việc</Tag>),
     },
     {
       title: 'Tài khoản',
-      dataIndex: 'trangThaiTaiKhoan',
+      dataIndex: 'accountStatus',
       render: (v) => (v === 'khoa' ? <Tag color="red">Đã khóa</Tag> : <Tag color="blue">Hoạt động</Tag>),
     },
     {
@@ -73,13 +73,13 @@ export function DoctorAdminPage() {
       render: (_, row) => (
         <Space size={0}>
           <Button type="link" onClick={() => setEditing(row)}>Sửa</Button>
-          <LockAccountButton accountId={row.maTaiKhoan} locked={row.trangThaiTaiKhoan === 'khoa'} onDone={reload} />
+          <LockAccountButton accountId={row.accountId} locked={row.accountStatus === 'khoa'} onDone={reload} />
         </Space>
       ),
     },
   ]
 
-  const initialValues = editing?.maBacSi ? editing : { trangThaiLamViec: 'dang_lam' }
+  const initialValues = editing?.doctorId ? editing : { employmentStatus: 'dang_lam' }
 
   return (
     <>
@@ -88,31 +88,31 @@ export function DoctorAdminPage() {
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing({})}>Thêm bác sĩ</Button>
       </Space>
       {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
-      <Table rowKey="maBacSi" columns={columns} dataSource={items} loading={status === 'idle' || status === 'loading'} pagination={false} scroll={{ x: 'max-content' }} />
+      <Table rowKey="doctorId" columns={columns} dataSource={items} loading={status === 'idle' || status === 'loading'} pagination={false} scroll={{ x: 'max-content' }} />
 
       <EntityFormModal
-        title={editing?.maBacSi ? 'Sửa bác sĩ' : 'Thêm bác sĩ'}
+        title={editing?.doctorId ? 'Sửa bác sĩ' : 'Thêm bác sĩ'}
         open={editing !== null}
         initialValues={initialValues}
         onCancel={() => setEditing(null)}
         onSubmit={handleSubmit}
         onFieldError={handleFieldError}
       >
-        <Form.Item name="anhDaiDien" label="Ảnh đại diện">
+        <Form.Item name="avatarUrl" label="Ảnh đại diện">
           <AvatarUpload />
         </Form.Item>
-        <AccountFields creating={!editing?.maBacSi} />
-        <Form.Item name="chuyenMon" label="Chuyên môn" rules={[{ max: 100 }]}>
+        <AccountFields creating={!editing?.doctorId} />
+        <Form.Item name="specialty" label="Chuyên môn" rules={[{ max: 100 }]}>
           <Input />
         </Form.Item>
-        <Form.Item name="bangCap" label="Bằng cấp" rules={[{ max: 255 }]}>
+        <Form.Item name="qualification" label="Bằng cấp" rules={[{ max: 255 }]}>
           <Input />
         </Form.Item>
-        <Form.Item name="gioiThieu" label="Giới thiệu">
+        <Form.Item name="introduction" label="Giới thiệu">
           <Input.TextArea rows={4} />
         </Form.Item>
-        {editing?.maBacSi && (
-          <Form.Item name="trangThaiLamViec" label="Trạng thái làm việc" rules={[{ required: true }]}>
+        {editing?.doctorId && (
+          <Form.Item name="employmentStatus" label="Trạng thái làm việc" rules={[{ required: true }]}>
             <Select options={WORK_STATUS} />
           </Form.Item>
         )}

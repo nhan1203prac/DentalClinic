@@ -11,7 +11,7 @@ export function AppLayout() {
   const navigate = useNavigate()
 
   // ProtectedRoute đã đảm bảo user có giá trị
-  const role = user.vaiTro
+  const role = user.role
   const items = useMemo(
     () => menuForRole(role).map((item) => ({ key: item.path, icon: item.icon, label: <Link to={item.path}>{item.label}</Link> })),
     [role],
@@ -46,7 +46,7 @@ export function AppLayout() {
                 ],
               }}
             >
-              <Button icon={<UserOutlined />}>{user.tenDangNhap}</Button>
+              <Button icon={<UserOutlined />}>{user.username}</Button>
             </Dropdown>
           </Space>
         </Layout.Header>

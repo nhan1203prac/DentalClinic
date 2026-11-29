@@ -23,13 +23,13 @@ export function DoctorListPage() {
       {status === 'succeeded' && items.length === 0 && <Empty description="Chưa có bác sĩ" />}
       <Row gutter={[16, 16]}>
         {items.map((doctor) => (
-          <Col key={doctor.maBacSi} xs={24} sm={12} lg={8}>
-            <Link to={`/bac-si/${doctor.maBacSi}`}>
+          <Col key={doctor.doctorId} xs={24} sm={12} lg={8}>
+            <Link to={`/bac-si/${doctor.doctorId}`}>
               <Card hoverable>
                 <Card.Meta
-                  avatar={<Avatar size={64} src={doctor.anhDaiDien} icon={<UserOutlined />} />}
-                  title={doctor.hoTen}
-                  description={doctor.chuyenMon ?? 'Nha khoa tổng quát'}
+                  avatar={<Avatar size={64} src={doctor.avatarUrl} icon={<UserOutlined />} />}
+                  title={doctor.fullName}
+                  description={doctor.specialty ?? 'Nha khoa tổng quát'}
                 />
               </Card>
             </Link>

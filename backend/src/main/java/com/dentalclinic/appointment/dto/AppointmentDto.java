@@ -15,7 +15,7 @@ public class AppointmentDto {
     private final String patientName;
     private final Integer doctorId;
     private final String doctorName;
-    private final LocalDate workDate;
+    private final LocalDate appointmentDate;
     private final LocalTime appointmentTime;
     private final String status;
     private final String reason;

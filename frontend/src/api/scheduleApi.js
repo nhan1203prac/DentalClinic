@@ -5,11 +5,11 @@ export const scheduleApi = {
   // Chủ phòng khám thấy mọi bác sĩ; bác sĩ chỉ thấy lịch của mình (backend tự lọc)
   list: (fromDate, toDate, doctorId) =>
     request({ method: 'GET', url: '/lich-lam-viec', params: { tuNgay: fromDate, denNgay: toDate, maBacSi: doctorId } }),
-  // luu: các ô thêm hoặc sửa, xoa: các ô xóa; trả về lịch cả tuần
+  // upserts: các ô thêm hoặc sửa, deletes: các ô xóa; trả về lịch cả tuần
   saveWeek: (weekStart, save = [], remove = []) =>
-    request({ method: 'PUT', url: '/lich-lam-viec/tuan', data: { tuNgay: weekStart, luu: save, xoa: remove } }),
+    request({ method: 'PUT', url: '/lich-lam-viec/tuan', data: { fromDate: weekStart, upserts: save, deletes: remove } }),
   copyPreviousWeek: (weekStart) =>
-    request({ method: 'POST', url: '/lich-lam-viec/sao-chep-tuan', data: { tuNgay: weekStart } }),
-  // Đổi buổi đã có lịch hẹn: trả { lich, lichHenBiAnhHuong }
+    request({ method: 'POST', url: '/lich-lam-viec/sao-chep-tuan', data: { fromDate: weekStart } }),
+  // Đổi buổi đã có lịch hẹn: trả { schedule, affectedAppointments }
   update: (scheduleId, data) => request({ method: 'PATCH', url: `/lich-lam-viec/${scheduleId}`, data }),
 }

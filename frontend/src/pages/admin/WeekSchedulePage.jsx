@@ -30,9 +30,9 @@ export function WeekSchedulePage() {
 
   const reload = () => dispatch(fetchSchedule(weekStart))
   const dates = useMemo(() => weekDates(weekStart), [weekStart])
-  const doctors = useMemo(() => doctorsState.items.filter((d) => d.trangThaiLamViec === 'dang_lam'), [doctorsState.items])
+  const doctors = useMemo(() => doctorsState.items.filter((d) => d.employmentStatus === 'dang_lam'), [doctorsState.items])
   const byCell = useMemo(
-    () => new Map(schedule.items.map((s) => [`${s.maBacSi}|${s.ngay}`, s])),
+    () => new Map(schedule.items.map((s) => [`${s.doctorId}|${s.workDate}`, s])),
     [schedule.items],
   )
 
@@ -40,7 +40,7 @@ export function WeekSchedulePage() {
     setCopying(true)
     try {
       const result = await scheduleApi.copyPreviousWeek(weekStart)
-      message.success(`Đã chép ${result.daChep} buổi, bỏ qua ${result.boQua} buổi đã có lịch hoặc bác sĩ đã nghỉ việc`)
+      message.success(`Đã chép ${result.copied} buổi, bỏ qua ${result.skipped} buổi đã có lịch hoặc bác sĩ đã nghỉ việc`)
       reload()
     } catch (e) {
       message.error(errorMessage(e))
@@ -50,22 +50,22 @@ export function WeekSchedulePage() {
   }
 
   function renderCell(doctor, date) {
-    const item = byCell.get(`${doctor.maBacSi}|${date}`)
+    const item = byCell.get(`${doctor.doctorId}|${date}`)
     const open = () => setEditing({ doctor, date, schedule: item ?? null })
     if (!item) {
       return <Button type="dashed" block icon={<PlusOutlined />} onClick={open} aria-label="Thêm buổi làm việc" />
     }
-    const off = item.trangThai === 'nghi'
+    const off = item.status === 'nghi'
     return (
       <Button block danger={off} type={off ? 'default' : 'primary'} ghost={!off} onClick={open} style={{ height: 'auto', padding: '4px 6px' }}>
-        <div>{off ? 'Nghỉ' : `${shortTime(item.gioBatDau)}–${shortTime(item.gioKetThuc)}`}</div>
-        {item.soLichHen > 0 && <Tag color="gold" style={{ marginInlineEnd: 0 }}>{item.soLichHen} lịch hẹn</Tag>}
+        <div>{off ? 'Nghỉ' : `${shortTime(item.startTime)}–${shortTime(item.endTime)}`}</div>
+        {item.appointmentCount > 0 && <Tag color="gold" style={{ marginInlineEnd: 0 }}>{item.appointmentCount} lịch hẹn</Tag>}
       </Button>
     )
   }
 
   const columns = [
-    { title: 'Bác sĩ', dataIndex: 'hoTen', fixed: 'left', width: 160 },
+    { title: 'Bác sĩ', dataIndex: 'fullName', fixed: 'left', width: 160 },
     ...dates.map((date, i) => ({
       title: (
         <div style={{ textAlign: 'center' }}>
@@ -91,7 +91,7 @@ export function WeekSchedulePage() {
       </Space>
       {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
       <Table
-        rowKey="maBacSi"
+        rowKey="doctorId"
         columns={columns}
         dataSource={doctors}
         loading={schedule.status === 'idle' || schedule.status === 'loading' || doctorsState.status === 'loading'}

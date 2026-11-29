@@ -4,7 +4,7 @@ import { request } from './client'
 export const bookingApi = {
   // Người khám của tài khoản, kèm tiền sử
   patients: () => request({ method: 'GET', url: '/me/benh-nhan' }),
-  // [{ maBacSi, hoTen, maLich, khung: [{ gio, trong }] }]
+  // [{ doctorId, fullName, scheduleId, slots: [{ time, available }] }]
   freeSlots: (date) => request({ method: 'GET', url: '/dat-lich/khung-trong', params: { ngay: date } }),
   myAppointments: () => request({ method: 'GET', url: '/me/lich-hen' }),
   cancel: (id) => request({ method: 'PATCH', url: `/lich-hen/${id}/huy` }),

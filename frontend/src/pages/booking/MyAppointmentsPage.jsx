@@ -46,43 +46,43 @@ export function MyAppointmentsPage() {
       title: 'Thời gian',
       render: (_, a) => (
         <>
-          <Typography.Text strong>{shortTime(a.gioHen)}</Typography.Text>{' '}
-          <Typography.Text>{dayjs(a.ngay).format('DD/MM/YYYY')}</Typography.Text>
+          <Typography.Text strong>{shortTime(a.appointmentTime)}</Typography.Text>{' '}
+          <Typography.Text>{dayjs(a.appointmentDate).format('DD/MM/YYYY')}</Typography.Text>
         </>
       ),
     },
-    { title: 'Người khám', dataIndex: 'tenBenhNhan' },
-    { title: 'Bác sĩ', dataIndex: 'tenBacSi', responsive: ['sm'] },
+    { title: 'Người khám', dataIndex: 'patientName' },
+    { title: 'Bác sĩ', dataIndex: 'doctorName', responsive: ['sm'] },
     {
       title: 'Nội dung',
       responsive: ['md'],
       render: (_, a) => (
         <>
-          {a.dichVu.map((name) => <Tag key={name}>{name}</Tag>)}
-          {a.lyDoKham && <div><Typography.Text type="secondary">{a.lyDoKham}</Typography.Text></div>}
-          {!a.lyDoKham && a.dichVu.length === 0 && '—'}
+          {a.services.map((name) => <Tag key={name}>{name}</Tag>)}
+          {a.reason && <div><Typography.Text type="secondary">{a.reason}</Typography.Text></div>}
+          {!a.reason && a.services.length === 0 && '—'}
         </>
       ),
     },
     {
       title: 'Trạng thái',
-      dataIndex: 'trangThai',
+      dataIndex: 'status',
       render: (value) => <Tag color={STATUS[value]?.color}>{STATUS[value]?.label ?? value}</Tag>,
     },
     {
       title: '',
       align: 'right',
       render: (_, a) =>
-        a.coTheHuy && (
+        a.cancellable && (
           <Popconfirm
             title="Hủy lịch hẹn này?"
             description="Khung giờ sẽ được trả lại cho người khác."
             okText="Hủy lịch"
             cancelText="Giữ lại"
             okButtonProps={{ danger: true }}
-            onConfirm={() => cancel(a.maLichHen)}
+            onConfirm={() => cancel(a.appointmentId)}
           >
-            <Button danger size="small" loading={cancelling === a.maLichHen}>Hủy lịch</Button>
+            <Button danger size="small" loading={cancelling === a.appointmentId}>Hủy lịch</Button>
           </Popconfirm>
         ),
     },
@@ -93,7 +93,7 @@ export function MyAppointmentsPage() {
       <Typography.Title level={2}>Lịch khám của tôi</Typography.Title>
       {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
       <Table
-        rowKey="maLichHen"
+        rowKey="appointmentId"
         columns={columns}
         dataSource={items}
         loading={status === 'idle' || status === 'loading'}

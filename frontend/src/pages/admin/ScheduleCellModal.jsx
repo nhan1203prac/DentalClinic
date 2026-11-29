@@ -22,15 +22,15 @@ function showAffectedAppointments(affected) {
         </Typography.Paragraph>
         <Table
           size="small"
-          rowKey="maLichHen"
+          rowKey="appointmentId"
           pagination={false}
           dataSource={affected}
           columns={[
-            { title: 'Giờ', dataIndex: 'gioHen', render: shortTime, width: 70 },
-            { title: 'Bệnh nhân', dataIndex: 'hoTenBenhNhan' },
-            { title: 'Điện thoại', dataIndex: 'soDienThoai' },
-            { title: 'Lý do khám', dataIndex: 'lyDoKham', render: (v) => v ?? '—' },
-            { title: 'Trạng thái', dataIndex: 'trangThai', render: (v) => <Tag>{APPOINTMENT_STATUS[v] ?? v}</Tag> },
+            { title: 'Giờ', dataIndex: 'appointmentTime', render: shortTime, width: 70 },
+            { title: 'Bệnh nhân', dataIndex: 'patientName' },
+            { title: 'Điện thoại', dataIndex: 'phone' },
+            { title: 'Lý do khám', dataIndex: 'reason', render: (v) => v ?? '—' },
+            { title: 'Trạng thái', dataIndex: 'status', render: (v) => <Tag>{APPOINTMENT_STATUS[v] ?? v}</Tag> },
           ]}
         />
       </>
@@ -41,40 +41,40 @@ function showAffectedAppointments(affected) {
 // cell = { doctor, date (yyyy-MM-dd), schedule | null }. onSaved() tải lại lịch tuần.
 export function ScheduleCellModal({ cell, weekStart, onClose, onSaved }) {
   const schedule = cell?.schedule
-  const hasAppointments = (schedule?.soLichHen ?? 0) > 0
+  const hasAppointments = (schedule?.appointmentCount ?? 0) > 0
 
   const initialValues = {
-    trangThai: schedule?.trangThai ?? 'lam_viec',
-    gio: [
-      dayjs(schedule ? shortTime(schedule.gioBatDau) : DEFAULT_RANGE[0], TIME_FORMAT),
-      dayjs(schedule ? shortTime(schedule.gioKetThuc) : DEFAULT_RANGE[1], TIME_FORMAT),
+    status: schedule?.status ?? 'lam_viec',
+    timeRange: [
+      dayjs(schedule ? shortTime(schedule.startTime) : DEFAULT_RANGE[0], TIME_FORMAT),
+      dayjs(schedule ? shortTime(schedule.endTime) : DEFAULT_RANGE[1], TIME_FORMAT),
     ],
-    ghiChu: schedule?.ghiChu ?? '',
+    note: schedule?.note ?? '',
   }
 
   async function handleSubmit(values) {
-    const [start, end] = values.gio
+    const [start, end] = values.timeRange
     const startTime = `${start.format(TIME_FORMAT)}:00`
     const endTime = `${end.format(TIME_FORMAT)}:00`
     if (hasAppointments) {
       // Buổi đã có lịch hẹn chỉ đổi được qua PATCH để biết lịch hẹn nào bị ảnh hưởng
-      const result = await scheduleApi.update(schedule.maLich, {
-        gioBatDau: startTime,
-        gioKetThuc: endTime,
-        trangThai: values.trangThai,
-        ghiChu: values.ghiChu ?? '',
+      const result = await scheduleApi.update(schedule.scheduleId, {
+        startTime: startTime,
+        endTime: endTime,
+        status: values.status,
+        note: values.note ?? '',
       })
-      if (result.lichHenBiAnhHuong.length > 0) {
-        showAffectedAppointments(result.lichHenBiAnhHuong)
+      if (result.affectedAppointments.length > 0) {
+        showAffectedAppointments(result.affectedAppointments)
       }
     } else {
       await scheduleApi.saveWeek(weekStart, [{
-        maBacSi: cell.doctor.maBacSi,
-        ngay: cell.date,
-        gioBatDau: startTime,
-        gioKetThuc: endTime,
-        trangThai: values.trangThai,
-        ghiChu: values.ghiChu || null,
+        doctorId: cell.doctor.doctorId,
+        workDate: cell.date,
+        startTime: startTime,
+        endTime: endTime,
+        status: values.status,
+        note: values.note || null,
       }])
     }
     message.success('Đã lưu lịch làm việc')
@@ -84,7 +84,7 @@ export function ScheduleCellModal({ cell, weekStart, onClose, onSaved }) {
 
   async function handleDelete() {
     try {
-      await scheduleApi.saveWeek(weekStart, [], [{ maBacSi: cell.doctor.maBacSi, ngay: cell.date }])
+      await scheduleApi.saveWeek(weekStart, [], [{ doctorId: cell.doctor.doctorId, workDate: cell.date }])
       message.success('Đã xóa buổi làm việc')
       onClose()
       onSaved()
@@ -95,7 +95,7 @@ export function ScheduleCellModal({ cell, weekStart, onClose, onSaved }) {
 
   return (
     <EntityFormModal
-      title={cell ? `${cell.doctor.hoTen} – ${dayjs(cell.date).format('dddd DD/MM/YYYY')}` : ''}
+      title={cell ? `${cell.doctor.fullName} – ${dayjs(cell.date).format('dddd DD/MM/YYYY')}` : ''}
       open={cell !== null}
       initialValues={initialValues}
       onCancel={onClose}
@@ -103,19 +103,19 @@ export function ScheduleCellModal({ cell, weekStart, onClose, onSaved }) {
     >
       {hasAppointments && (
         <Typography.Paragraph type="warning">
-          Buổi này đã có {schedule.soLichHen} lịch hẹn. Nếu đổi giờ hoặc chuyển nghỉ, hệ thống sẽ liệt kê các lịch hẹn bị ảnh hưởng để bạn xử lý.
+          Buổi này đã có {schedule.appointmentCount} lịch hẹn. Nếu đổi giờ hoặc chuyển nghỉ, hệ thống sẽ liệt kê các lịch hẹn bị ảnh hưởng để bạn xử lý.
         </Typography.Paragraph>
       )}
-      <Form.Item name="trangThai" label="Trạng thái">
+      <Form.Item name="status" label="Trạng thái">
         <Radio.Group optionType="button" buttonStyle="solid" options={[
           { value: 'lam_viec', label: 'Làm việc' },
           { value: 'nghi', label: 'Nghỉ' },
         ]} />
       </Form.Item>
-      <Form.Item name="gio" label="Giờ làm việc (theo mốc 30 phút)" rules={[{ required: true, message: 'Chọn giờ bắt đầu và kết thúc' }]}>
+      <Form.Item name="timeRange" label="Giờ làm việc (theo mốc 30 phút)" rules={[{ required: true, message: 'Chọn giờ bắt đầu và kết thúc' }]}>
         <TimePicker.RangePicker format={TIME_FORMAT} minuteStep={30} showSecond={false} needConfirm={false} style={{ width: '100%' }} />
       </Form.Item>
-      <Form.Item name="ghiChu" label="Ghi chú" rules={[{ max: 255 }]}>
+      <Form.Item name="note" label="Ghi chú" rules={[{ max: 255 }]}>
         <Input placeholder="Lý do nghỉ, ghi chú làm thêm..." />
       </Form.Item>
       {schedule && (

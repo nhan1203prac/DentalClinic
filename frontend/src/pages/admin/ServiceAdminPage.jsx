@@ -18,7 +18,7 @@ export function ServiceAdminPage() {
   const { user } = useAuth()
   const { items, status, error } = useSelector((state) => state.serviceAdmin)
   // Nhân viên chỉ được thêm; sửa và ngưng dịch vụ là quyền chủ phòng khám
-  const canEdit = user.vaiTro === 'chu_phong_kham'
+  const canEdit = user.role === 'chu_phong_kham'
   // editing: null = đóng, {} = tạo mới, {...} = sửa
   const [editing, setEditing] = useState(null)
 
@@ -27,8 +27,8 @@ export function ServiceAdminPage() {
   }, [dispatch])
 
   async function handleSubmit(values) {
-    if (editing.maDichVu) {
-      await adminApi.updateService(editing.maDichVu, values)
+    if (editing.serviceId) {
+      await adminApi.updateService(editing.serviceId, values)
       message.success('Đã cập nhật dịch vụ')
     } else {
       await adminApi.createService(values)
@@ -41,19 +41,19 @@ export function ServiceAdminPage() {
   const columns = [
     {
       title: 'Dịch vụ',
-      dataIndex: 'tenDichVu',
+      dataIndex: 'serviceName',
       render: (name, row) => (
         <>
           <Typography.Text strong>{name}</Typography.Text>
-          {row.moTa && <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>{row.moTa}</Typography.Paragraph>}
+          {row.description && <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>{row.description}</Typography.Paragraph>}
         </>
       ),
     },
-    { title: 'Thời lượng', dataIndex: 'thoiLuong', responsive: ['sm'], render: (v) => (v ? `${v} phút` : '—') },
-    { title: 'Giá', dataIndex: 'gia', align: 'right', render: formatVnd },
+    { title: 'Thời lượng', dataIndex: 'durationMinutes', responsive: ['sm'], render: (v) => (v ? `${v} phút` : '—') },
+    { title: 'Giá', dataIndex: 'price', align: 'right', render: formatVnd },
     {
       title: 'Trạng thái',
-      dataIndex: 'trangThai',
+      dataIndex: 'status',
       render: (v) => (v === 'kich_hoat' ? <Tag color="green">Đang áp dụng</Tag> : <Tag>Ngưng</Tag>),
     },
     ...(canEdit
@@ -68,30 +68,30 @@ export function ServiceAdminPage() {
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing({})}>Thêm dịch vụ</Button>
       </Space>
       {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
-      <Table rowKey="maDichVu" columns={columns} dataSource={items} loading={status === 'idle' || status === 'loading'} pagination={false} />
+      <Table rowKey="serviceId" columns={columns} dataSource={items} loading={status === 'idle' || status === 'loading'} pagination={false} />
 
       <EntityFormModal
-        title={editing?.maDichVu ? 'Sửa dịch vụ' : 'Thêm dịch vụ'}
+        title={editing?.serviceId ? 'Sửa dịch vụ' : 'Thêm dịch vụ'}
         open={editing !== null}
-        initialValues={editing?.maDichVu ? editing : undefined}
+        initialValues={editing?.serviceId ? editing : undefined}
         onCancel={() => setEditing(null)}
         onSubmit={handleSubmit}
       >
-        <Form.Item name="tenDichVu" label="Tên dịch vụ" rules={[{ required: true, whitespace: true, message: 'Nhập tên dịch vụ' }, { max: 150 }]}>
+        <Form.Item name="serviceName" label="Tên dịch vụ" rules={[{ required: true, whitespace: true, message: 'Nhập tên dịch vụ' }, { max: 150 }]}>
           <Input />
         </Form.Item>
-        <Form.Item name="moTa" label="Mô tả">
+        <Form.Item name="description" label="Mô tả">
           <Input.TextArea rows={3} />
         </Form.Item>
-        <Form.Item name="gia" label="Giá (VNĐ)" rules={[{ required: true, message: 'Nhập giá' }]}>
+        <Form.Item name="price" label="Giá (VNĐ)" rules={[{ required: true, message: 'Nhập giá' }]}>
           <InputNumber min={0} precision={0} step={10000} style={{ width: '100%' }}
             formatter={(v) => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.')} parser={(v) => v.replace(/\./g, '')} />
         </Form.Item>
-        <Form.Item name="thoiLuong" label="Thời lượng (phút)">
+        <Form.Item name="durationMinutes" label="Thời lượng (phút)">
           <InputNumber min={1} precision={0} style={{ width: '100%' }} />
         </Form.Item>
-        {editing?.maDichVu && (
-          <Form.Item name="trangThai" label="Trạng thái" rules={[{ required: true }]}>
+        {editing?.serviceId && (
+          <Form.Item name="status" label="Trạng thái" rules={[{ required: true }]}>
             <Select options={STATUS} />
           </Form.Item>
         )}

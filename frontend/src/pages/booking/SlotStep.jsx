@@ -24,7 +24,7 @@ export function SlotStep({ draft, onChange, onBack, onNext }) {
   const loading = status === 'idle' || status === 'loading'
 
   function pick(doctor, slot) {
-    onChange({ scheduleId: doctor.maLich, doctorId: doctor.maBacSi, doctorName: doctor.hoTen, time: slot.gio })
+    onChange({ scheduleId: doctor.scheduleId, doctorId: doctor.doctorId, doctorName: doctor.fullName, time: slot.time })
   }
 
   return (
@@ -50,20 +50,20 @@ export function SlotStep({ draft, onChange, onBack, onNext }) {
       ) : (
         <Space direction="vertical" style={{ width: '100%' }}>
           {items.map((doctor) => (
-            <Card key={doctor.maLich} size="small">
+            <Card key={doctor.scheduleId} size="small">
               <Space style={{ marginBottom: 12 }}>
                 <Avatar icon={<UserOutlined />} />
-                <Typography.Text strong>{doctor.hoTen}</Typography.Text>
+                <Typography.Text strong>{doctor.fullName}</Typography.Text>
               </Space>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                {doctor.khung.map((slot) => (
+                {doctor.slots.map((slot) => (
                   <Button
-                    key={slot.gio}
-                    disabled={!slot.trong}
-                    type={draft.scheduleId === doctor.maLich && draft.time === slot.gio ? 'primary' : 'default'}
+                    key={slot.time}
+                    disabled={!slot.available}
+                    type={draft.scheduleId === doctor.scheduleId && draft.time === slot.time ? 'primary' : 'default'}
                     onClick={() => pick(doctor, slot)}
                   >
-                    {shortTime(slot.gio)}
+                    {shortTime(slot.time)}
                   </Button>
                 ))}
               </div>

@@ -18,7 +18,7 @@ export function MySchedulePage() {
 
   // Luôn đủ 7 ngày, ngày chưa có lịch hiển thị "Không có lịch"
   const rows = useMemo(() => {
-    const byDate = new Map(items.map((s) => [s.ngay, s]))
+    const byDate = new Map(items.map((s) => [s.workDate, s]))
     return weekDates(weekStart).map((date, i) => ({ date, label: DAY_LABELS[i], item: byDate.get(date) ?? null }))
   }, [items, weekStart])
 
@@ -37,7 +37,7 @@ export function MySchedulePage() {
     },
     {
       title: 'Giờ làm việc',
-      render: (_, { item }) => (item && item.trangThai === 'lam_viec' ? `${shortTime(item.gioBatDau)} – ${shortTime(item.gioKetThuc)}` : '—'),
+      render: (_, { item }) => (item && item.status === 'lam_viec' ? `${shortTime(item.startTime)} – ${shortTime(item.endTime)}` : '—'),
     },
     {
       title: 'Trạng thái',
@@ -45,15 +45,15 @@ export function MySchedulePage() {
         if (!item) {
           return <Typography.Text type="secondary">Không có lịch</Typography.Text>
         }
-        return item.trangThai === 'lam_viec' ? <Tag color="green">Làm việc</Tag> : <Tag color="red">Nghỉ</Tag>
+        return item.status === 'lam_viec' ? <Tag color="green">Làm việc</Tag> : <Tag color="red">Nghỉ</Tag>
       },
     },
     {
       title: 'Lịch hẹn',
       responsive: ['sm'],
-      render: (_, { item }) => (item && item.soLichHen > 0 ? `${item.soLichHen} lịch hẹn` : '—'),
+      render: (_, { item }) => (item && item.appointmentCount > 0 ? `${item.appointmentCount} lịch hẹn` : '—'),
     },
-    { title: 'Ghi chú', responsive: ['md'], render: (_, { item }) => item?.ghiChu ?? '—' },
+    { title: 'Ghi chú', responsive: ['md'], render: (_, { item }) => item?.note ?? '—' },
   ]
 
   return (
