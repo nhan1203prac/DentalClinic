@@ -6,13 +6,14 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import com.dentalclinic.danhmuc.entity.DichVu;
+import com.dentalclinic.common.AuditableEntity;
 
 @Entity
 @Table(name = "BUOC_DIEU_TRI")
 @Getter
 @Setter
 @NoArgsConstructor
-public class BuocDieuTri {
+public class BuocDieuTri extends AuditableEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ma_buoc")

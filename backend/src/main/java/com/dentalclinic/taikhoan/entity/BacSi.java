@@ -4,13 +4,14 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import com.dentalclinic.common.AuditableEntity;
 
 @Entity
 @Table(name = "BAC_SI")
 @Getter
 @Setter
 @NoArgsConstructor
-public class BacSi {
+public class BacSi extends AuditableEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ma_bac_si")

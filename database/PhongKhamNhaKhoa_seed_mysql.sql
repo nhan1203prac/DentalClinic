@@ -97,13 +97,13 @@ UPDATE LICH_LAM_VIEC SET trang_thai = 'nghi', ghi_chu = 'Nghỉ ốm'
 WHERE ma_bac_si = @bsBinh AND ngay = @ngayBinhNghi;
 
 -- ---------------- 5. Bệnh nhân (hồ sơ sinh ra khi đặt lịch) và tiền sử ----------------
-INSERT INTO BENH_NHAN (ma_tai_khoan, ho_ten, ngay_sinh, gioi_tinh, dia_chi)
-SELECT t.ma_tai_khoan, v.ho_ten, v.ngay_sinh, v.gioi_tinh, v.dia_chi
+INSERT INTO BENH_NHAN (ma_tai_khoan, ho_ten, ngay_sinh, gioi_tinh, dia_chi, quan_he)
+SELECT t.ma_tai_khoan, v.ho_ten, v.ngay_sinh, v.gioi_tinh, v.dia_chi, v.quan_he
 FROM (
-            SELECT 'lan.nguyen' tk, 'Nguyễn Thị Lan' ho_ten, '1990-05-12' ngay_sinh, 'Nữ' gioi_tinh, '12 Lê Duẩn, Hải Châu, Đà Nẵng' dia_chi
-  UNION ALL SELECT 'lan.nguyen', 'Trần Bảo Na',   '2018-09-03', 'Nữ',  '12 Lê Duẩn, Hải Châu, Đà Nẵng'
-  UNION ALL SELECT 'minh.tran',  'Trần Văn Minh', '1985-11-20', 'Nam', '45 Nguyễn Văn Linh, Thanh Khê, Đà Nẵng'
-  UNION ALL SELECT 'hoa.le',     'Lê Thị Hoa',    '1962-02-14', 'Nữ',  '8 Hùng Vương, Hải Châu, Đà Nẵng'
+            SELECT 'lan.nguyen' tk, 'Nguyễn Thị Lan' ho_ten, '1990-05-12' ngay_sinh, 'Nữ' gioi_tinh, '12 Lê Duẩn, Hải Châu, Đà Nẵng' dia_chi, 'ban_than' quan_he
+  UNION ALL SELECT 'lan.nguyen', 'Trần Bảo Na',   '2018-09-03', 'Nữ',  '12 Lê Duẩn, Hải Châu, Đà Nẵng', 'con'
+  UNION ALL SELECT 'minh.tran',  'Trần Văn Minh', '1985-11-20', 'Nam', '45 Nguyễn Văn Linh, Thanh Khê, Đà Nẵng', 'ban_than'
+  UNION ALL SELECT 'hoa.le',     'Lê Thị Hoa',    '1962-02-14', 'Nữ',  '8 Hùng Vương, Hải Châu, Đà Nẵng', 'ban_than'
 ) v JOIN TAI_KHOAN t ON t.ten_dang_nhap = v.tk;
 
 SELECT ma_benh_nhan INTO @bnLan  FROM BENH_NHAN WHERE ho_ten = 'Nguyễn Thị Lan';

@@ -1,20 +1,19 @@
 package com.dentalclinic.benhnhan.entity;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
 import com.dentalclinic.taikhoan.entity.TaiKhoan;
+import com.dentalclinic.common.AuditableEntity;
 
 @Entity
 @Table(name = "BENH_NHAN")
 @Getter
 @Setter
 @NoArgsConstructor
-public class BenhNhan {
+public class BenhNhan extends AuditableEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ma_benh_nhan")
@@ -36,7 +35,7 @@ public class BenhNhan {
     @Column(name = "dia_chi")
     private String diaChi;
 
-    @CreationTimestamp
-    @Column(name = "ngay_tao", nullable = false, updatable = false)
-    private LocalDateTime ngayTao;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "quan_he", length = 20)
+    private QuanHe quanHe;
 }

@@ -1,21 +1,20 @@
 package com.dentalclinic.lichlamviec.entity;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
 import com.dentalclinic.taikhoan.entity.BacSi;
+import com.dentalclinic.common.AuditableEntity;
 
 @Entity
 @Table(name = "LICH_LAM_VIEC")
 @Getter
 @Setter
 @NoArgsConstructor
-public class LichLamViec {
+public class LichLamViec extends AuditableEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ma_lich")
@@ -40,8 +39,4 @@ public class LichLamViec {
 
     @Column(name = "ghi_chu")
     private String ghiChu;
-
-    @CreationTimestamp
-    @Column(name = "ngay_tao", nullable = false, updatable = false)
-    private LocalDateTime ngayTao;
 }

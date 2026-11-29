@@ -8,13 +8,14 @@ import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import com.dentalclinic.datlich.entity.LichHen;
 import com.dentalclinic.taikhoan.entity.NhanVien;
+import com.dentalclinic.common.AuditableEntity;
 
 @Entity
 @Table(name = "HO_SO_KHAM")
 @Getter
 @Setter
 @NoArgsConstructor
-public class HoSoKham {
+public class HoSoKham extends AuditableEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ma_ho_so_kham")

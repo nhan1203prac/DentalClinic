@@ -1,6 +1,7 @@
 package com.dentalclinic.datlich.dto;
 
 import java.time.LocalDate;
+import com.dentalclinic.benhnhan.entity.QuanHe;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Past;
@@ -27,4 +28,7 @@ public class BenhNhanMoiRequest {
 
     @Size(max = 255, message = "Địa chỉ tối đa 255 ký tự")
     private String diaChi;
+
+    // Không bắt buộc
+    private QuanHe quanHe;
 }

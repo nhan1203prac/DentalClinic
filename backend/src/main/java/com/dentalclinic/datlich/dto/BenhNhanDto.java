@@ -14,6 +14,7 @@ public class BenhNhanDto {
     private final LocalDate ngaySinh;
     private final String gioiTinh;
     private final String diaChi;
+    private final String quanHe;
     private final List<TienSuDto> tienSu;
 
     @Getter

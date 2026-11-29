@@ -17,7 +17,8 @@ CREATE TABLE TAI_KHOAN (
     CONSTRAINT CK_TAI_KHOAN_vai_tro CHECK (vai_tro IN ('benh_nhan', 'nhan_vien', 'bac_si', 'chu_phong_kham')),
     trang_thai VARCHAR(20) NOT NULL DEFAULT 'hoat_dong' COMMENT 'Trạng thái tài khoản',
     CONSTRAINT CK_TAI_KHOAN_trang_thai CHECK (trang_thai IN ('hoat_dong', 'khoa')),
-    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Thời điểm tạo tài khoản'
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Thời điểm tạo tài khoản',
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Thời điểm cập nhật gần nhất'
 ) ENGINE = InnoDB;
 
 CREATE TABLE NHAN_VIEN (
@@ -26,7 +27,9 @@ CREATE TABLE NHAN_VIEN (
     ho_ten VARCHAR(100) NOT NULL COMMENT 'Họ tên nhân viên',
     ngay_vao_lam DATE NULL COMMENT 'Ngày bắt đầu làm việc',
     trang_thai_lam_viec VARCHAR(20) NOT NULL DEFAULT 'dang_lam' COMMENT 'Trạng thái làm việc',
-    CONSTRAINT CK_NHAN_VIEN_trang_thai_lam_viec CHECK (trang_thai_lam_viec IN ('dang_lam', 'nghi_viec'))
+    CONSTRAINT CK_NHAN_VIEN_trang_thai_lam_viec CHECK (trang_thai_lam_viec IN ('dang_lam', 'nghi_viec')),
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Thời điểm tạo',
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Thời điểm cập nhật gần nhất'
 ) ENGINE = InnoDB;
 
 CREATE TABLE BAC_SI (
@@ -38,7 +41,9 @@ CREATE TABLE BAC_SI (
     gioi_thieu TEXT NULL COMMENT 'Giới thiệu, kinh nghiệm (hiển thị khi khách xem thông tin bác sĩ)',
     anh_dai_dien VARCHAR(255) NULL COMMENT 'Đường dẫn ảnh đại diện',
     trang_thai_lam_viec VARCHAR(20) NOT NULL DEFAULT 'dang_lam' COMMENT 'Trạng thái làm việc',
-    CONSTRAINT CK_BAC_SI_trang_thai_lam_viec CHECK (trang_thai_lam_viec IN ('dang_lam', 'nghi_viec'))
+    CONSTRAINT CK_BAC_SI_trang_thai_lam_viec CHECK (trang_thai_lam_viec IN ('dang_lam', 'nghi_viec')),
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Thời điểm tạo',
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Thời điểm cập nhật gần nhất'
 ) ENGINE = InnoDB;
 
 CREATE TABLE BENH_NHAN (
@@ -48,7 +53,10 @@ CREATE TABLE BENH_NHAN (
     ngay_sinh DATE NOT NULL COMMENT 'Ngày sinh',
     gioi_tinh VARCHAR(10) NULL COMMENT 'Giới tính',
     dia_chi VARCHAR(255) NULL COMMENT 'Địa chỉ',
+    quan_he VARCHAR(20) NULL COMMENT 'Quan hệ của người khám với chủ tài khoản',
     ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Thời điểm tạo hồ sơ (sinh ra khi đặt lịch cho người khám mới)',
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Thời điểm cập nhật gần nhất',
+    CONSTRAINT CK_BENH_NHAN_quan_he CHECK (quan_he IN ('ban_than', 'cha_me', 'vo_chong', 'con', 'anh_chi_em', 'khac')),
     CONSTRAINT UQ_BENH_NHAN_tk_ten_ngaysinh UNIQUE (ma_tai_khoan, ho_ten, ngay_sinh)
 ) ENGINE = InnoDB;
 
@@ -71,7 +79,9 @@ CREATE TABLE DICH_VU (
     thoi_luong INT NULL COMMENT 'Thời lượng dự kiến (phút), để tham khảo',
     CONSTRAINT CK_DICH_VU_thoi_luong CHECK (thoi_luong > 0),
     trang_thai VARCHAR(20) NOT NULL DEFAULT 'kich_hoat' COMMENT 'Trạng thái áp dụng',
-    CONSTRAINT CK_DICH_VU_trang_thai CHECK (trang_thai IN ('kich_hoat', 'ngung'))
+    CONSTRAINT CK_DICH_VU_trang_thai CHECK (trang_thai IN ('kich_hoat', 'ngung')),
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Thời điểm tạo',
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Thời điểm cập nhật gần nhất'
 ) ENGINE = InnoDB;
 
 CREATE TABLE LICH_LAM_VIEC (
@@ -87,6 +97,7 @@ CREATE TABLE LICH_LAM_VIEC (
     CONSTRAINT CK_LICH_LAM_VIEC_trang_thai CHECK (trang_thai IN ('lam_viec', 'nghi')),
     ghi_chu VARCHAR(255) NULL COMMENT 'Lý do nghỉ, ghi chú buổi làm thêm',
     ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Thời điểm tạo',
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Thời điểm cập nhật gần nhất',
     CONSTRAINT UQ_LICH_LAM_VIEC_bac_si_ngay UNIQUE (ma_bac_si, ngay)
 ) ENGINE = InnoDB;
 
@@ -103,6 +114,7 @@ CREATE TABLE LICH_HEN (
     CONSTRAINT CK_LICH_HEN_trang_thai CHECK (trang_thai IN ('da_dat', 'da_den', 'dang_kham', 'hoan_thanh', 'vang_mat', 'da_huy')),
     ghi_chu TEXT NULL COMMENT 'Ghi chú',
     ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Thời điểm đặt lịch',
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Thời điểm cập nhật gần nhất',
     con_hieu_luc TINYINT GENERATED ALWAYS AS (IF(trang_thai <> 'da_huy', 1, NULL)) STORED COMMENT 'Cột kỹ thuật: 1 = lịch còn hiệu lực, NULL = đã hủy (dùng cho ràng buộc chống đặt trùng khung)',
     CONSTRAINT UQ_LICH_HEN_lich_gio UNIQUE (ma_lich, gio_hen, con_hieu_luc)
 ) ENGINE = InnoDB;
@@ -128,7 +140,9 @@ CREATE TABLE HO_SO_KHAM (
     trieu_chung TEXT NULL COMMENT 'Triệu chứng (bác sĩ ghi)',
     chan_doan TEXT NULL COMMENT 'Chẩn đoán',
     noi_dung_dieu_tri TEXT NULL COMMENT 'Nội dung điều trị đã thực hiện',
-    ghi_chu TEXT NULL COMMENT 'Ghi chú, dặn dò bệnh nhân'
+    ghi_chu TEXT NULL COMMENT 'Ghi chú, dặn dò bệnh nhân',
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Thời điểm tạo',
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Thời điểm cập nhật gần nhất'
 ) ENGINE = InnoDB;
 
 CREATE TABLE SO_DO_RANG (
@@ -149,7 +163,9 @@ CREATE TABLE LO_TRINH_DIEU_TRI (
     ten_lo_trinh VARCHAR(150) NOT NULL COMMENT 'Tên lộ trình',
     ngay_bat_dau DATE NOT NULL COMMENT 'Ngày bắt đầu',
     trang_thai VARCHAR(20) NOT NULL DEFAULT 'dang_thuc_hien' COMMENT 'Trạng thái lộ trình',
-    CONSTRAINT CK_LO_TRINH_DIEU_TRI_trang_thai CHECK (trang_thai IN ('dang_thuc_hien', 'tam_dung', 'hoan_thanh'))
+    CONSTRAINT CK_LO_TRINH_DIEU_TRI_trang_thai CHECK (trang_thai IN ('dang_thuc_hien', 'tam_dung', 'hoan_thanh')),
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Thời điểm tạo',
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Thời điểm cập nhật gần nhất'
 ) ENGINE = InnoDB;
 
 CREATE TABLE BUOC_DIEU_TRI (
@@ -161,7 +177,9 @@ CREATE TABLE BUOC_DIEU_TRI (
     ngay_du_kien DATE NULL COMMENT 'Ngày tái khám dự kiến, căn cứ để hệ thống gửi nhắc',
     trang_thai VARCHAR(20) NOT NULL DEFAULT 'chua_thuc_hien' COMMENT 'Trạng thái bước',
     CONSTRAINT CK_BUOC_DIEU_TRI_trang_thai CHECK (trang_thai IN ('chua_thuc_hien', 'da_thuc_hien', 'huy')),
-    CONSTRAINT UQ_BUOC_DIEU_TRI_thu_tu UNIQUE (ma_lo_trinh, thu_tu)
+    CONSTRAINT UQ_BUOC_DIEU_TRI_thu_tu UNIQUE (ma_lo_trinh, thu_tu),
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Thời điểm tạo',
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Thời điểm cập nhật gần nhất'
 ) ENGINE = InnoDB;
 
 CREATE TABLE THONG_BAO (
@@ -209,7 +227,8 @@ CREATE TABLE TAI_LIEU (
     loai_tai_lieu VARCHAR(30) NOT NULL COMMENT 'Loại tài liệu',
     CONSTRAINT CK_TAI_LIEU_loai_tai_lieu CHECK (loai_tai_lieu IN ('quy_trinh', 'huong_dan_ky_thuat', 'phac_do', 'bang_gia', 'chinh_sach')),
     duong_dan_file VARCHAR(255) NOT NULL COMMENT 'Đường dẫn file',
-    ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Ngày cập nhật gần nhất'
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Thời điểm tạo',
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Thời điểm cập nhật gần nhất'
 ) ENGINE = InnoDB;
 
 -- ---------- Khóa ngoại (thêm sau khi tạo đủ bảng vì có vòng tham chiếu) ----------

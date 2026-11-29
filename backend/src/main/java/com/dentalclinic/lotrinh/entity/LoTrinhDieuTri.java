@@ -7,13 +7,14 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import com.dentalclinic.benhnhan.entity.BenhNhan;
 import com.dentalclinic.taikhoan.entity.BacSi;
+import com.dentalclinic.common.AuditableEntity;
 
 @Entity
 @Table(name = "LO_TRINH_DIEU_TRI")
 @Getter
 @Setter
 @NoArgsConstructor
-public class LoTrinhDieuTri {
+public class LoTrinhDieuTri extends AuditableEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ma_lo_trinh")

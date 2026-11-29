@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Button, Card, DatePicker, Form, Input, Radio, Select, Space, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
-import { historyLabel } from './bookingConstants'
+import { RELATIONS, historyLabel, relationLabel } from './bookingConstants'
 
 const NEW = 'new'
 
@@ -24,6 +24,7 @@ export function PatientStep({ patients, draft, onNext }) {
         ngaySinh: values.ngaySinh.format('YYYY-MM-DD'),
         gioiTinh: values.gioiTinh,
         diaChi: values.diaChi,
+        quanHe: values.quanHe,
       },
     })
   }
@@ -40,6 +41,7 @@ export function PatientStep({ patients, draft, onNext }) {
                 <Typography.Text type="secondary">
                   {dayjs(p.ngaySinh).format('DD/MM/YYYY')}
                   {p.gioiTinh ? ` · ${p.gioiTinh}` : ''}
+                  {p.quanHe ? ` · ${relationLabel(p.quanHe)}` : ''}
                 </Typography.Text>
               </Radio>
               {p.tienSu.length > 0 && (
@@ -67,6 +69,9 @@ export function PatientStep({ patients, draft, onNext }) {
         >
           <Form.Item name="hoTen" label="Họ tên" rules={[{ required: true, whitespace: true, message: 'Nhập họ tên' }, { max: 100, message: 'Tối đa 100 ký tự' }]}>
             <Input />
+          </Form.Item>
+          <Form.Item name="quanHe" label="Quan hệ với chủ tài khoản (không bắt buộc)">
+            <Select allowClear options={RELATIONS} />
           </Form.Item>
           <Form.Item name="ngaySinh" label="Ngày sinh" rules={[{ required: true, message: 'Chọn ngày sinh' }]}>
             <DatePicker format="DD/MM/YYYY" disabledDate={(d) => d.isAfter(dayjs())} style={{ width: '100%' }} />

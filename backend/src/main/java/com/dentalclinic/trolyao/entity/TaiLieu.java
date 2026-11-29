@@ -1,19 +1,18 @@
 package com.dentalclinic.trolyao.entity;
 
-import java.time.LocalDateTime;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.UpdateTimestamp;
 import com.dentalclinic.taikhoan.entity.TaiKhoan;
+import com.dentalclinic.common.AuditableEntity;
 
 @Entity
 @Table(name = "TAI_LIEU")
 @Getter
 @Setter
 @NoArgsConstructor
-public class TaiLieu {
+public class TaiLieu extends AuditableEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ma_tai_lieu")
@@ -32,8 +31,4 @@ public class TaiLieu {
 
     @Column(name = "duong_dan_file", nullable = false)
     private String duongDanFile;
-
-    @UpdateTimestamp
-    @Column(name = "ngay_cap_nhat", nullable = false)
-    private LocalDateTime ngayCapNhat;
 }

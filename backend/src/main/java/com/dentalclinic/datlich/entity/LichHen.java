@@ -1,14 +1,13 @@
 package com.dentalclinic.datlich.entity;
 
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
 import com.dentalclinic.benhnhan.entity.BenhNhan;
 import com.dentalclinic.lichlamviec.entity.LichLamViec;
+import com.dentalclinic.common.AuditableEntity;
 
 // con_hieu_luc là cột sinh của MySQL (BR-21), không map vào entity
 @Entity
@@ -16,7 +15,7 @@ import com.dentalclinic.lichlamviec.entity.LichLamViec;
 @Getter
 @Setter
 @NoArgsConstructor
-public class LichHen {
+public class LichHen extends AuditableEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ma_lich_hen")
@@ -46,8 +45,4 @@ public class LichHen {
 
     @Column(name = "ghi_chu", columnDefinition = "TEXT")
     private String ghiChu;
-
-    @CreationTimestamp
-    @Column(name = "ngay_tao", nullable = false, updatable = false)
-    private LocalDateTime ngayTao;
 }

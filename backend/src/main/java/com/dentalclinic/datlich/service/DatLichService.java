@@ -61,7 +61,7 @@ public class DatLichService {
                 patients.stream().map(BenhNhan::getMaBenhNhan).toList());
         return patients.stream()
                 .map(p -> new BenhNhanDto(p.getMaBenhNhan(), p.getHoTen(), p.getNgaySinh(), p.getGioiTinh(),
-                        p.getDiaChi(),
+                        p.getDiaChi(), p.getQuanHe() != null ? p.getQuanHe().name() : null,
                         histories.stream()
                                 .filter(h -> h.getBenhNhan().getMaBenhNhan().equals(p.getMaBenhNhan()))
                                 .map(h -> new BenhNhanDto.TienSuDto(h.getLoaiTienSu().name(), h.getTenTienSu(),
@@ -149,6 +149,7 @@ public class DatLichService {
         patient.setNgaySinh(input.getNgaySinh());
         patient.setGioiTinh(blankToNull(input.getGioiTinh()));
         patient.setDiaChi(blankToNull(input.getDiaChi()));
+        patient.setQuanHe(input.getQuanHe());
         try {
             return benhNhanRepository.saveAndFlush(patient);
         } catch (DataIntegrityViolationException ex) {

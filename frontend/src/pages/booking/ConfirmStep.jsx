@@ -2,7 +2,7 @@ import { Alert, Button, Descriptions, Tag } from 'antd'
 import dayjs from 'dayjs'
 import { useSelector } from 'react-redux'
 import { shortTime } from '../../utils/week'
-import { historyLabel } from './bookingConstants'
+import { historyLabel, relationLabel } from './bookingConstants'
 
 // Bước 4: xem lại toàn bộ rồi xác nhận đặt
 export function ConfirmStep({ draft, patient, submitting, error, onBack, onSubmit }) {
@@ -18,6 +18,9 @@ export function ConfirmStep({ draft, patient, submitting, error, onBack, onSubmi
           {patientName}
           {!patient && <Tag color="blue" style={{ marginInlineStart: 8 }}>Hồ sơ mới</Tag>}
         </Descriptions.Item>
+        {!patient && draft.newPatient.quanHe && (
+          <Descriptions.Item label="Quan hệ">{relationLabel(draft.newPatient.quanHe)}</Descriptions.Item>
+        )}
         <Descriptions.Item label="Bác sĩ">{draft.doctorName}</Descriptions.Item>
         <Descriptions.Item label="Thời gian">
           {shortTime(draft.time)} ngày {dayjs(draft.date).format('DD/MM/YYYY')}
