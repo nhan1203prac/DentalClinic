@@ -21,6 +21,7 @@
 - Không dùng Flyway, không Docker.
 - Làm đúng phạm vi được giao trong prompt, không làm lan sang giai đoạn khác.
 - Nghiệp vụ theo đúng BR-xx; chỗ nào tài liệu không nói rõ thì hỏi lại trước khi đoán.
+- Code đặt tên tiếng Anh (class, DTO, method, tham số, biến, package, trường JSON); tên bảng và cột giữ tiếng Việt không dấu, nối bằng `@Table`/`@Column(name = "...")`. Giá trị enum (`da_dat`...) và URL giữ nguyên; tham số trên URL (`ngay`, `tuNgay`...) khai báo `@RequestParam(name = "...")`.
 - Comment tiếng Việt, ngắn, chỉ giải thích lý do/quy tắc (ghi mã BR); không comment điều hiển nhiên.
 - Không ghi mật khẩu, API key vào code; dùng `application-local.properties`, `.env.local`.
 
