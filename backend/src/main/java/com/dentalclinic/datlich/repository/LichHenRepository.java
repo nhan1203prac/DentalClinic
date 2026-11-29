@@ -43,6 +43,14 @@ public interface LichHenRepository extends JpaRepository<LichHen, Integer> {
             where l.maLichHen = :id""")
     java.util.Optional<LichHen> findDetailById(@Param("id") Integer id);
 
+    // Lịch hẹn của một ngày cho màn tiếp nhận; kèm người khám, tài khoản (SĐT) và bác sĩ
+    @Query("""
+            select l from LichHen l join fetch l.benhNhan p join fetch p.taiKhoan
+              join fetch l.lichLamViec s join fetch s.bacSi
+            where s.ngay = :date and l.trangThai <> :excluded
+            order by l.gioHen, l.maLichHen""")
+    List<LichHen> findByDate(@Param("date") java.time.LocalDate date, @Param("excluded") TrangThaiLichHen excluded);
+
     // Mỗi phần tử: [maLich, số lịch hẹn còn hiệu lực]
     @Query("""
             select l.lichLamViec.maLich, count(l) from LichHen l

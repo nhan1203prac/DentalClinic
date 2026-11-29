@@ -4,8 +4,10 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import jakarta.persistence.LockModeType;
 import com.dentalclinic.lichlamviec.entity.LichLamViec;
 
 public interface LichLamViecRepository extends JpaRepository<LichLamViec, Integer> {
@@ -26,4 +28,11 @@ public interface LichLamViecRepository extends JpaRepository<LichLamViec, Intege
               and (:doctorId is null or b.maBacSi = :doctorId)
             order by b.hoTen""")
     List<LichLamViec> findWorkingOn(@Param("date") LocalDate date, @Param("doctorId") Integer doctorId);
+
+    // Khóa buổi làm việc của một lịch hẹn (SELECT ... FOR UPDATE) để cấp số thứ tự lần lượt (BR-30)
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select s from LichLamViec s
+            where s.maLich = (select l.lichLamViec.maLich from LichHen l where l.maLichHen = :appointmentId)""")
+    Optional<LichLamViec> lockByAppointment(@Param("appointmentId") Integer appointmentId);
 }
