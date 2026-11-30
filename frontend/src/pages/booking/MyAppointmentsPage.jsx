@@ -4,18 +4,10 @@ import dayjs from 'dayjs'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
 import { bookingApi } from '../../api/bookingApi'
+import { AppointmentStatusTag } from '../../components/AppointmentStatusTag'
 import { fetchMyAppointments } from '../../store/bookingSlice'
 import { errorMessage } from '../../utils/formErrors'
 import { shortTime } from '../../utils/week'
-
-const STATUS = {
-  da_dat: { color: 'blue', label: 'Đã đặt' },
-  da_den: { color: 'cyan', label: 'Đã đến' },
-  dang_kham: { color: 'orange', label: 'Đang khám' },
-  hoan_thanh: { color: 'green', label: 'Hoàn thành' },
-  vang_mat: { color: 'default', label: 'Vắng mặt' },
-  da_huy: { color: 'red', label: 'Đã hủy' },
-}
 
 // Lịch khám của mọi người khám thuộc tài khoản; tự hủy lịch đang chờ trước giờ hẹn (BR-26)
 export function MyAppointmentsPage() {
@@ -67,7 +59,7 @@ export function MyAppointmentsPage() {
     {
       title: 'Trạng thái',
       dataIndex: 'status',
-      render: (value) => <Tag color={STATUS[value]?.color}>{STATUS[value]?.label ?? value}</Tag>,
+      render: (value) => <AppointmentStatusTag status={value} />,
     },
     {
       title: '',

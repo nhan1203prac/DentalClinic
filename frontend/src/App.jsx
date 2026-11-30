@@ -9,6 +9,8 @@ import { StaffPage } from './pages/admin/StaffPage'
 import { WeekSchedulePage } from './pages/admin/WeekSchedulePage'
 import { MyAppointmentsPage } from './pages/booking/MyAppointmentsPage'
 import { BookingPage } from './pages/booking/BookingPage'
+import { CheckInPage } from './pages/examination/CheckInPage'
+import { QueuePage } from './pages/examination/QueuePage'
 import { PublicLayout } from './layouts/PublicLayout'
 import { LoginPage } from './pages/auth/LoginPage'
 import { RegisterPage } from './pages/auth/RegisterPage'
@@ -29,6 +31,8 @@ const APP_PAGES = {
   '/app/lich-lam-viec': MySchedulePage,
   '/app/dat-lich': BookingPage,
   '/app/lich-kham': MyAppointmentsPage,
+  '/app/tiep-nhan': CheckInPage,
+  '/app/hang-cho': QueuePage,
 }
 
 // Vào /app thì chuyển tới màn hình đầu tiên trong menu của vai trò
