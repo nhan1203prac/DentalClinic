@@ -2,6 +2,8 @@ package com.dentalclinic.examination.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -16,6 +18,8 @@ import com.dentalclinic.common.AppException;
 import com.dentalclinic.common.ResponseCode;
 import com.dentalclinic.appointment.entity.Appointment;
 import com.dentalclinic.appointment.entity.AppointmentStatus;
+import com.dentalclinic.appointment.entity.DetailStatus;
+import com.dentalclinic.schedule.repository.WorkScheduleRepository;
 import com.dentalclinic.appointment.repository.AppointmentDetailRepository;
 import com.dentalclinic.appointment.repository.AppointmentRepository;
 import com.dentalclinic.examination.entity.ExamRecord;
@@ -32,14 +36,18 @@ class QueueServiceTest {
 
     private ExamRecordRepository examRecordRepository;
     private AppointmentRepository appointmentRepository;
+    private AppointmentDetailRepository appointmentDetailRepository;
+    private WorkScheduleRepository workScheduleRepository;
     private QueueService service;
 
     @BeforeEach
     void setUp() {
         examRecordRepository = mock(ExamRecordRepository.class);
         appointmentRepository = mock(AppointmentRepository.class);
-        service = new QueueService(examRecordRepository, appointmentRepository, mock(AppointmentDetailRepository.class),
-                mock(DoctorRepository.class), Clock.systemUTC());
+        appointmentDetailRepository = mock(AppointmentDetailRepository.class);
+        workScheduleRepository = mock(WorkScheduleRepository.class);
+        service = new QueueService(examRecordRepository, appointmentRepository, appointmentDetailRepository,
+                mock(DoctorRepository.class), workScheduleRepository, Clock.systemUTC());
     }
 
     private Appointment appointment(AppointmentStatus status, int doctorAccountId) {
@@ -59,6 +67,8 @@ class QueueServiceTest {
         ExamRecord record = new ExamRecord();
         record.setAppointment(appointment);
         record.setQueueNumber(1);
+        record.setDiagnosis("Sâu răng");
+        when(workScheduleRepository.lockByAppointment(1)).thenReturn(Optional.of(schedule));
         when(appointmentRepository.findDetailById(1)).thenReturn(Optional.of(appointment));
         when(examRecordRepository.findByAppointment_AppointmentId(1)).thenReturn(Optional.of(record));
         return appointment;
@@ -90,6 +100,35 @@ class QueueServiceTest {
                 }
             }
         }
+    }
+
+    @Test
+    void cannotStartWhileAnotherExamIsInProgress() {
+        Appointment appointment = appointment(AppointmentStatus.da_den, 3);
+        when(appointmentRepository.countByWorkSchedule_Doctor_DoctorIdAndWorkSchedule_WorkDateAndStatus(
+                any(), any(), eq(AppointmentStatus.dang_kham))).thenReturn(1L);
+
+        assertEquals(ResponseCode.DOCTOR_BUSY, codeOf(AppointmentStatus.dang_kham));
+        assertEquals(AppointmentStatus.da_den, appointment.getStatus());
+    }
+
+    @Test
+    void cannotCompleteWithoutDiagnosis() {
+        Appointment appointment = appointment(AppointmentStatus.dang_kham, 3);
+        examRecordRepository.findByAppointment_AppointmentId(1).orElseThrow().setDiagnosis("  ");
+
+        assertEquals(ResponseCode.EXAM_INCOMPLETE, codeOf(AppointmentStatus.hoan_thanh));
+        assertEquals(AppointmentStatus.dang_kham, appointment.getStatus());
+    }
+
+    @Test
+    void cannotCompleteWhileAServiceIsStillOnlyRegistered() {
+        Appointment appointment = appointment(AppointmentStatus.dang_kham, 3);
+        when(appointmentDetailRepository.countByAppointment_AppointmentIdAndStatus(1, DetailStatus.dang_ky))
+                .thenReturn(1L);
+
+        assertEquals(ResponseCode.EXAM_INCOMPLETE, codeOf(AppointmentStatus.hoan_thanh));
+        assertEquals(AppointmentStatus.dang_kham, appointment.getStatus());
     }
 
     @Test

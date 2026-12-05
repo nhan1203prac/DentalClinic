@@ -1,0 +1,179 @@
+package com.dentalclinic.examination.service;
+
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.dentalclinic.appointment.dto.MedicalHistoryRequest;
+import com.dentalclinic.appointment.entity.Appointment;
+import com.dentalclinic.appointment.entity.AppointmentDetail;
+import com.dentalclinic.appointment.entity.AppointmentStatus;
+import com.dentalclinic.appointment.entity.DetailStatus;
+import com.dentalclinic.appointment.repository.AppointmentDetailRepository;
+import com.dentalclinic.appointment.repository.AppointmentRepository;
+import com.dentalclinic.catalog.entity.DentalService;
+import com.dentalclinic.catalog.entity.ServiceStatus;
+import com.dentalclinic.catalog.repository.DentalServiceRepository;
+import com.dentalclinic.common.AppException;
+import com.dentalclinic.common.ResponseCode;
+import com.dentalclinic.examination.dto.AppointmentDetailsRequest;
+import com.dentalclinic.examination.dto.ExamDto;
+import com.dentalclinic.examination.dto.ExamUpdateRequest;
+import com.dentalclinic.examination.entity.ExamRecord;
+import com.dentalclinic.examination.repository.ExamRecordRepository;
+import com.dentalclinic.patient.entity.MedicalHistory;
+import com.dentalclinic.patient.entity.Patient;
+import com.dentalclinic.patient.repository.MedicalHistoryRepository;
+import com.dentalclinic.patient.repository.PatientRepository;
+import com.dentalclinic.security.UserPrincipal;
+
+// Màn khám của bác sĩ (BR-33, BR-34). Bác sĩ chỉ xem hồ sơ lượt của mình và chỉ sửa khi lượt đang khám.
+@Service
+@RequiredArgsConstructor
+public class ExamService {
+    private final ExamRecordRepository examRecordRepository;
+    private final AppointmentRepository appointmentRepository;
+    private final AppointmentDetailRepository appointmentDetailRepository;
+    private final DentalServiceRepository dentalServiceRepository;
+    private final MedicalHistoryRepository medicalHistoryRepository;
+    private final PatientRepository patientRepository;
+
+    @Transactional(readOnly = true)
+    public ExamDto get(Integer examRecordId, UserPrincipal user) {
+        return toDto(findOwnRecord(examRecordId, user));
+    }
+
+    @Transactional
+    public ExamDto update(Integer examRecordId, ExamUpdateRequest request, UserPrincipal user) {
+        ExamRecord record = findOwnRecord(examRecordId, user);
+        checkEditable(record.getAppointment());
+        record.setSymptoms(blankToNull(request.getSymptoms()));
+        record.setDiagnosis(blankToNull(request.getDiagnosis()));
+        record.setTreatmentContent(blankToNull(request.getTreatmentContent()));
+        record.setNote(blankToNull(request.getNote()));
+        return toDto(record);
+    }
+
+    // BR-34: bác sĩ quyết định dịch vụ cuối cùng. Dòng không gửi lên giữ nguyên, không xóa dòng nào:
+    // dịch vụ không làm thì chuyển khong_thuc_hien để còn dấu vết.
+    @Transactional
+    public ExamDto saveDetails(Integer appointmentId, AppointmentDetailsRequest request, UserPrincipal user) {
+        ExamRecord record = examRecordRepository.findByAppointment_AppointmentId(appointmentId)
+                .filter(r -> isOwn(r.getAppointment(), user))
+                .orElseThrow(() -> new AppException(ResponseCode.EXAM_RECORD_NOT_FOUND));
+        Appointment appointment = record.getAppointment();
+        checkEditable(appointment);
+
+        Map<Integer, AppointmentDetail> existing = detailsOf(appointmentId).stream()
+                .collect(Collectors.toMap(AppointmentDetail::getDetailId, Function.identity()));
+        for (AppointmentDetailsRequest.Item item : request.getDetails()) {
+            checkTooth(item.getToothNumber());
+            AppointmentDetail detail;
+            if (item.getDetailId() != null) {
+                detail = existing.get(item.getDetailId());
+                if (detail == null) {
+                    throw new AppException(ResponseCode.BAD_REQUEST, "Dòng dịch vụ không thuộc lượt khám này");
+                }
+            } else {
+                detail = newDetail(appointment, item);
+            }
+            detail.setStatus(item.getStatus());
+            detail.setToothNumber(item.getToothNumber());
+            detail.setNote(blankToNull(item.getNote()));
+            if (item.getDetailId() == null) {
+                appointmentDetailRepository.save(detail);
+            }
+        }
+        return toDto(record);
+    }
+
+    // BR-33: bổ sung tiền sử cho người đang được chính bác sĩ này khám; chỉ thêm, không sửa mục cũ
+    @Transactional
+    public ExamDto.History addHistory(Integer patientId, MedicalHistoryRequest request, UserPrincipal user) {
+        if (!appointmentRepository.existsByPatient_PatientIdAndWorkSchedule_Doctor_Account_AccountIdAndStatus(
+                patientId, user.getAccountId(), AppointmentStatus.dang_kham)) {
+            throw new AppException(ResponseCode.PATIENT_NOT_FOUND);
+        }
+        Patient patient = patientRepository.getReferenceById(patientId);
+        MedicalHistory history = new MedicalHistory();
+        history.setPatient(patient);
+        history.setHistoryType(request.getHistoryType());
+        history.setHistoryName(request.getHistoryName().trim());
+        history.setNote(blankToNull(request.getNote()));
+        return toDto(medicalHistoryRepository.save(history));
+    }
+
+    // Dịch vụ phát sinh phải còn áp dụng và đã được quyết định làm hay không
+    private AppointmentDetail newDetail(Appointment appointment, AppointmentDetailsRequest.Item item) {
+        if (item.getServiceId() == null) {
+            throw new AppException(ResponseCode.BAD_REQUEST, "Chưa chọn dịch vụ");
+        }
+        if (item.getStatus() == DetailStatus.dang_ky) {
+            throw new AppException(ResponseCode.BAD_REQUEST, "Dịch vụ phát sinh phải chọn thực hiện hoặc không");
+        }
+        DentalService service = dentalServiceRepository.findById(item.getServiceId())
+                .filter(s -> s.getStatus() == ServiceStatus.kich_hoat)
+                .orElseThrow(() -> new AppException(ResponseCode.SERVICE_NOT_FOUND));
+        AppointmentDetail detail = new AppointmentDetail();
+        detail.setAppointment(appointment);
+        detail.setDentalService(service);
+        return detail;
+    }
+
+    // Lượt của bác sĩ khác cũng báo "không tìm thấy" để không lộ hồ sơ nào tồn tại
+    private ExamRecord findOwnRecord(Integer examRecordId, UserPrincipal user) {
+        return examRecordRepository.findById(examRecordId)
+                .filter(r -> isOwn(r.getAppointment(), user))
+                .orElseThrow(() -> new AppException(ResponseCode.EXAM_RECORD_NOT_FOUND));
+    }
+
+    private static boolean isOwn(Appointment appointment, UserPrincipal user) {
+        return appointment.getWorkSchedule().getDoctor().getAccount().getAccountId().equals(user.getAccountId());
+    }
+
+    private static void checkEditable(Appointment appointment) {
+        if (appointment.getStatus() != AppointmentStatus.dang_kham) {
+            throw new AppException(ResponseCode.EXAM_NOT_EDITABLE);
+        }
+    }
+
+    // Ký hiệu FDI của răng vĩnh viễn: hàng chục 1–4 (cung hàm), hàng đơn vị 1–8
+    private static void checkTooth(Short tooth) {
+        if (tooth != null && (tooth < 11 || tooth > 48 || tooth % 10 < 1 || tooth % 10 > 8)) {
+            throw new AppException(ResponseCode.BAD_REQUEST, "Số răng không đúng ký hiệu FDI: " + tooth);
+        }
+    }
+
+    private List<AppointmentDetail> detailsOf(Integer appointmentId) {
+        return appointmentDetailRepository.findWithServiceByAppointments(List.of(appointmentId));
+    }
+
+    private ExamDto toDto(ExamRecord record) {
+        Appointment a = record.getAppointment();
+        Patient p = a.getPatient();
+        List<ExamDto.History> histories = medicalHistoryRepository
+                .findByPatient_PatientIdInOrderByHistoryId(List.of(p.getPatientId())).stream()
+                .map(ExamService::toDto)
+                .toList();
+        List<ExamDto.Detail> details = detailsOf(a.getAppointmentId()).stream()
+                .map(d -> new ExamDto.Detail(d.getDetailId(), d.getDentalService().getServiceId(),
+                        d.getDentalService().getServiceName(), d.getStatus().name(), d.getToothNumber(), d.getNote()))
+                .toList();
+        return new ExamDto(record.getExamRecordId(), a.getAppointmentId(), record.getQueueNumber(),
+                a.getWorkSchedule().getWorkDate(), a.getAppointmentTime(), a.getStatus().name(), a.getReason(),
+                p.getPatientId(), p.getFullName(), p.getDateOfBirth(), p.getGender(), p.getAddress(), histories,
+                record.getSymptoms(), record.getDiagnosis(), record.getTreatmentContent(), record.getNote(), details);
+    }
+
+    private static ExamDto.History toDto(MedicalHistory h) {
+        return new ExamDto.History(h.getHistoryId(), h.getHistoryType().name(), h.getHistoryName(), h.getNote(),
+                h.getRecordedAt());
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+}

@@ -51,6 +51,14 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Intege
             order by l.appointmentTime, l.appointmentId""")
     List<Appointment> findByDate(@Param("date") java.time.LocalDate date, @Param("excluded") AppointmentStatus excluded);
 
+    // Số lượt của một bác sĩ trong một ngày đang ở trạng thái đã cho
+    long countByWorkSchedule_Doctor_DoctorIdAndWorkSchedule_WorkDateAndStatus(Integer doctorId,
+            java.time.LocalDate date, AppointmentStatus status);
+
+    // Người khám có lượt ở trạng thái đã cho với bác sĩ (theo tài khoản) hay không
+    boolean existsByPatient_PatientIdAndWorkSchedule_Doctor_Account_AccountIdAndStatus(Integer patientId,
+            Integer doctorAccountId, AppointmentStatus status);
+
     // Mỗi phần tử: [scheduleId, số lịch hẹn còn hiệu lực]
     @Query("""
             select l.workSchedule.scheduleId, count(l) from Appointment l

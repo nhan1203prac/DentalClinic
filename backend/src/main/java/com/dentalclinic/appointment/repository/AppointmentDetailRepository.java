@@ -6,8 +6,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import com.dentalclinic.appointment.entity.AppointmentDetail;
+import com.dentalclinic.appointment.entity.DetailStatus;
 
 public interface AppointmentDetailRepository extends JpaRepository<AppointmentDetail, Integer> {
+
+    long countByAppointment_AppointmentIdAndStatus(Integer appointmentId, DetailStatus status);
 
     // Chi tiết dịch vụ của nhiều lịch hẹn, kèm dịch vụ để lấy tên
     @Query("select c from AppointmentDetail c join fetch c.dentalService where c.appointment.appointmentId in :ids order by c.detailId")

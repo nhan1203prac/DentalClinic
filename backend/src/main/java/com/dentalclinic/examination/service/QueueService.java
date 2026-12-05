@@ -8,12 +8,15 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import com.dentalclinic.common.AppException;
 import com.dentalclinic.common.ResponseCode;
 import com.dentalclinic.appointment.entity.AppointmentDetail;
 import com.dentalclinic.appointment.entity.Appointment;
 import com.dentalclinic.appointment.entity.AppointmentStatus;
+import com.dentalclinic.appointment.entity.DetailStatus;
+import com.dentalclinic.schedule.repository.WorkScheduleRepository;
 import com.dentalclinic.appointment.repository.AppointmentDetailRepository;
 import com.dentalclinic.appointment.repository.AppointmentRepository;
 import com.dentalclinic.examination.dto.QueueItemDto;
@@ -40,6 +43,7 @@ public class QueueService {
     private final AppointmentRepository appointmentRepository;
     private final AppointmentDetailRepository appointmentDetailRepository;
     private final DoctorRepository doctorRepository;
+    private final WorkScheduleRepository workScheduleRepository;
     private final Clock clock;
 
     // Hàng chờ của bác sĩ đang đăng nhập (mặc định hôm nay)
@@ -59,8 +63,12 @@ public class QueueService {
                 .toList();
     }
 
-    @Transactional
+    // READ_COMMITTED để sau khi lấy được khóa, câu đếm lượt đang khám thấy thay đổi vừa commit
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public QueueItemDto changeStatus(Integer appointmentId, AppointmentStatus next, UserPrincipal user) {
+        // Khóa buổi làm việc: hai lần bấm "bắt đầu khám" cùng lúc phải chạy lần lượt
+        workScheduleRepository.lockByAppointment(appointmentId)
+                .orElseThrow(() -> new AppException(ResponseCode.APPOINTMENT_NOT_FOUND));
         // Lượt khám của bác sĩ khác cũng báo "không tìm thấy" để không lộ lịch nào tồn tại
         Appointment appointment = appointmentRepository.findDetailById(appointmentId)
                 .filter(a -> a.getWorkSchedule().getDoctor().getAccount().getAccountId()
@@ -73,8 +81,33 @@ public class QueueService {
         ExamRecord record = examRecordRepository.findByAppointment_AppointmentId(appointmentId)
                 .orElseThrow(() -> new AppException(ResponseCode.INVALID_STATUS_TRANSITION,
                         "Lượt khám chưa được tiếp nhận"));
+        if (next == AppointmentStatus.dang_kham) {
+            checkNotBusy(appointment);
+        } else {
+            checkComplete(record);
+        }
         appointment.setStatus(next);
         return toDto(record, servicesOf(List.of(appointmentId)).getOrDefault(appointmentId, List.of()));
+    }
+
+    // Mỗi lúc bác sĩ chỉ khám một người. Chỉ xét trong ngày: lượt bỏ quên ngày trước không chặn hôm nay
+    private void checkNotBusy(Appointment appointment) {
+        if (appointmentRepository.countByWorkSchedule_Doctor_DoctorIdAndWorkSchedule_WorkDateAndStatus(
+                appointment.getWorkSchedule().getDoctor().getDoctorId(),
+                appointment.getWorkSchedule().getWorkDate(), AppointmentStatus.dang_kham) > 0) {
+            throw new AppException(ResponseCode.DOCTOR_BUSY);
+        }
+    }
+
+    // Hoàn thành phải có chẩn đoán và mọi dịch vụ đã được chốt (BR-33)
+    private void checkComplete(ExamRecord record) {
+        if (record.getDiagnosis() == null || record.getDiagnosis().isBlank()) {
+            throw new AppException(ResponseCode.EXAM_INCOMPLETE, "Chưa nhập chẩn đoán");
+        }
+        if (appointmentDetailRepository.countByAppointment_AppointmentIdAndStatus(
+                record.getAppointment().getAppointmentId(), DetailStatus.dang_ky) > 0) {
+            throw new AppException(ResponseCode.EXAM_INCOMPLETE, "Còn dịch vụ đăng ký chưa chốt");
+        }
     }
 
     private Map<Integer, List<String>> servicesOf(List<Integer> appointmentIds) {
