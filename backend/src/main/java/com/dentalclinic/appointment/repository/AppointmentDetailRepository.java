@@ -12,6 +12,9 @@ public interface AppointmentDetailRepository extends JpaRepository<AppointmentDe
 
     long countByAppointment_AppointmentIdAndStatus(Integer appointmentId, DetailStatus status);
 
+    // BR-41: bước còn được dòng nào khác ghi nhận đã thực hiện hay không
+    boolean existsByStep_StepIdAndStatusAndDetailIdNot(Integer stepId, DetailStatus status, Integer detailId);
+
     // Chi tiết dịch vụ của nhiều lịch hẹn, kèm dịch vụ để lấy tên
     @Query("select c from AppointmentDetail c join fetch c.dentalService where c.appointment.appointmentId in :ids order by c.detailId")
     List<AppointmentDetail> findWithServiceByAppointments(@Param("ids") Collection<Integer> appointmentIds);

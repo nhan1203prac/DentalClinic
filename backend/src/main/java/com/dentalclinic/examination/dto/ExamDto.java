@@ -6,6 +6,7 @@ import java.time.LocalTime;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import com.dentalclinic.treatment.dto.PlanDto;
 
 // Toàn bộ dữ liệu của màn khám
 @Getter
@@ -34,6 +35,8 @@ public class ExamDto {
     // Sơ đồ răng đánh dấu trong lần khám này, và tình trạng mới nhất của từng răng từ các lần khám trước
     private final List<Tooth> teeth;
     private final List<PreviousTooth> previousTeeth;
+    // Lộ trình điều trị của người khám, gồm cả lộ trình do bác sĩ khác lập
+    private final List<PlanDto> plans;
 
     @Getter
     @AllArgsConstructor
@@ -71,5 +74,6 @@ public class ExamDto {
         private final String status;
         private final Short toothNumber;
         private final String note;
+        private final Integer stepId;
     }
 }

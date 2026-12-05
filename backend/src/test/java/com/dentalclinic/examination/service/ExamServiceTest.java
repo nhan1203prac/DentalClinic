@@ -40,6 +40,8 @@ import com.dentalclinic.examination.repository.ExamRecordRepository;
 import com.dentalclinic.patient.entity.Patient;
 import com.dentalclinic.patient.repository.MedicalHistoryRepository;
 import com.dentalclinic.patient.repository.PatientRepository;
+import com.dentalclinic.treatment.service.StepProgressService;
+import com.dentalclinic.treatment.service.TreatmentPlanService;
 import com.dentalclinic.schedule.entity.WorkSchedule;
 import com.dentalclinic.security.UserPrincipal;
 import com.dentalclinic.account.entity.Account;
@@ -67,7 +69,7 @@ class ExamServiceTest {
         toothRecordRepository = mock(ToothRecordRepository.class);
         service = new ExamService(examRecordRepository, mock(AppointmentRepository.class), detailRepository,
                 dentalServiceRepository, medicalHistoryRepository, mock(PatientRepository.class),
-                toothRecordRepository);
+                toothRecordRepository, mock(StepProgressService.class), mock(TreatmentPlanService.class));
 
         Account account = new Account();
         account.setAccountId(3);

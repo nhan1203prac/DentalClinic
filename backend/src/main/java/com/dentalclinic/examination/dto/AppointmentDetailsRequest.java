@@ -26,6 +26,8 @@ public class AppointmentDetailsRequest {
         // Có detailId: sửa dòng đã có. Không có: thêm dịch vụ phát sinh, khi đó cần serviceId
         private Integer detailId;
         private Integer serviceId;
+        // BR-41: bước lộ trình mà dòng này thực hiện. Bỏ trống là giữ nguyên bước đã gắn
+        private Integer stepId;
 
         @NotNull(message = "Chưa chọn trạng thái dịch vụ")
         private DetailStatus status;

@@ -1,5 +1,6 @@
 package com.dentalclinic.examination.service;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -34,6 +35,9 @@ import com.dentalclinic.patient.entity.Patient;
 import com.dentalclinic.patient.repository.MedicalHistoryRepository;
 import com.dentalclinic.patient.repository.PatientRepository;
 import com.dentalclinic.security.UserPrincipal;
+import com.dentalclinic.treatment.entity.TreatmentStep;
+import com.dentalclinic.treatment.service.StepProgressService;
+import com.dentalclinic.treatment.service.TreatmentPlanService;
 
 // Màn khám của bác sĩ (BR-33, BR-34). Bác sĩ chỉ xem hồ sơ lượt của mình và chỉ sửa khi lượt đang khám.
 @Service
@@ -46,6 +50,8 @@ public class ExamService {
     private final MedicalHistoryRepository medicalHistoryRepository;
     private final PatientRepository patientRepository;
     private final ToothRecordRepository toothRecordRepository;
+    private final StepProgressService stepProgressService;
+    private final TreatmentPlanService treatmentPlanService;
 
     @Transactional(readOnly = true)
     public ExamDto get(Integer examRecordId, UserPrincipal user) {
@@ -73,7 +79,8 @@ public class ExamService {
         Appointment appointment = record.getAppointment();
         checkEditable(appointment);
 
-        Map<Integer, AppointmentDetail> existing = detailsOf(appointmentId).stream()
+        List<AppointmentDetail> current = new ArrayList<>(detailsOf(appointmentId));
+        Map<Integer, AppointmentDetail> existing = current.stream()
                 .collect(Collectors.toMap(AppointmentDetail::getDetailId, Function.identity()));
         for (AppointmentDetailsRequest.Item item : request.getDetails()) {
             checkTooth(item.getToothNumber());
@@ -86,12 +93,15 @@ public class ExamService {
             } else {
                 detail = newDetail(appointment, item);
             }
+            linkStep(detail, item.getStepId(), appointment, current);
             detail.setStatus(item.getStatus());
             detail.setToothNumber(item.getToothNumber());
             detail.setNote(blankToNull(item.getNote()));
             if (item.getDetailId() == null) {
                 appointmentDetailRepository.save(detail);
+                current.add(detail);
             }
+            stepProgressService.sync(detail);
         }
         return toDto(record);
     }
@@ -167,15 +177,31 @@ public class ExamService {
         return toDto(medicalHistoryRepository.save(history));
     }
 
+    // Dòng đã gắn bước thì không chuyển sang bước khác; làm nhầm thì chọn "không thực hiện"
+    private void linkStep(AppointmentDetail detail, Integer stepId, Appointment appointment,
+            List<AppointmentDetail> current) {
+        if (stepId == null) {
+            return;
+        }
+        if (detail.getStep() == null) {
+            detail.setStep(stepProgressService.findForLinking(stepId, appointment, current));
+        } else if (!detail.getStep().getStepId().equals(stepId)) {
+            throw new AppException(ResponseCode.BAD_REQUEST, "Dòng dịch vụ đã gắn với bước khác");
+        }
+    }
+
     // Dịch vụ phát sinh phải còn áp dụng và đã được quyết định làm hay không
     private AppointmentDetail newDetail(Appointment appointment, AppointmentDetailsRequest.Item item) {
-        if (item.getServiceId() == null) {
+        // làm một bước mà không chọn dịch vụ thì lấy dịch vụ dự kiến của bước
+        Integer serviceId = item.getServiceId() != null ? item.getServiceId()
+                : stepProgressService.plannedServiceId(item.getStepId(), appointment);
+        if (serviceId == null) {
             throw new AppException(ResponseCode.BAD_REQUEST, "Chưa chọn dịch vụ");
         }
         if (item.getStatus() == DetailStatus.dang_ky) {
             throw new AppException(ResponseCode.BAD_REQUEST, "Dịch vụ phát sinh phải chọn thực hiện hoặc không");
         }
-        DentalService service = dentalServiceRepository.findById(item.getServiceId())
+        DentalService service = dentalServiceRepository.findById(serviceId)
                 .filter(s -> s.getStatus() == ServiceStatus.kich_hoat)
                 .orElseThrow(() -> new AppException(ResponseCode.SERVICE_NOT_FOUND));
         AppointmentDetail detail = new AppointmentDetail();
@@ -221,7 +247,8 @@ public class ExamService {
                 .toList();
         List<ExamDto.Detail> details = detailsOf(a.getAppointmentId()).stream()
                 .map(d -> new ExamDto.Detail(d.getDetailId(), d.getDentalService().getServiceId(),
-                        d.getDentalService().getServiceName(), d.getStatus().name(), d.getToothNumber(), d.getNote()))
+                        d.getDentalService().getServiceName(), d.getStatus().name(), d.getToothNumber(), d.getNote(),
+                        stepIdOf(d.getStep())))
                 .toList();
         List<ExamDto.Tooth> teeth = teethOf(record.getExamRecordId()).stream()
                 .map(t -> new ExamDto.Tooth(t.getToothNumber(), t.getCondition().name(), t.getNote()))
@@ -230,12 +257,16 @@ public class ExamService {
                 a.getWorkSchedule().getWorkDate(), a.getAppointmentTime(), a.getStatus().name(), a.getReason(),
                 p.getPatientId(), p.getFullName(), p.getDateOfBirth(), p.getGender(), p.getAddress(), histories,
                 record.getSymptoms(), record.getDiagnosis(), record.getTreatmentContent(), record.getNote(), details,
-                teeth, previousTeethOf(a));
+                teeth, previousTeethOf(a), treatmentPlanService.plansOf(p.getPatientId()));
     }
 
     private static ExamDto.History toDto(MedicalHistory h) {
         return new ExamDto.History(h.getHistoryId(), h.getHistoryType().name(), h.getHistoryName(), h.getNote(),
                 h.getRecordedAt());
+    }
+
+    private static Integer stepIdOf(TreatmentStep step) {
+        return step == null ? null : step.getStepId();
     }
 
     private static String blankToNull(String value) {
