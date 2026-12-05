@@ -9,7 +9,7 @@ export function EntityFormModal({ open, ...props }) {
   return open ? <FormModalBody {...props} /> : null
 }
 
-function FormModalBody({ title, initialValues, onCancel, onSubmit, onFieldError, children }) {
+function FormModalBody({ title, initialValues, okText = 'Lưu', cancelText = 'Hủy', onCancel, onSubmit, onFieldError, children }) {
   const [form] = Form.useForm()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
@@ -33,7 +33,7 @@ function FormModalBody({ title, initialValues, onCancel, onSubmit, onFieldError,
 
   return (
     <Modal title={title} open onCancel={onCancel} onOk={handleOk} confirmLoading={submitting}
-      okText="Lưu" cancelText="Hủy" maskClosable={false}>
+      okText={okText} cancelText={cancelText} maskClosable={false}>
       {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
       <Form form={form} layout="vertical" requiredMark={false} initialValues={initialValues}>
         {children}

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Alert, Button, Input, Modal, Popconfirm, Segmented, Space, Table, Typography, message } from 'antd'
+import { Alert, Button, Input, Modal, Popconfirm, Segmented, Space, Table, Tag, Typography, message } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useDispatch, useSelector } from 'react-redux'
+import { Link } from 'react-router-dom'
 import { examinationApi } from '../../api/examinationApi'
 import { AppointmentStatusTag } from '../../components/AppointmentStatusTag'
 import { useAutoReload } from '../../hooks/useAutoReload'
@@ -90,6 +91,10 @@ export function CheckInPage() {
         }
         if (a.status !== 'da_dat') {
           return '—'
+        }
+        // buổi đã nghỉ thì không tiếp nhận, phải hủy lịch ở màn "Hủy lịch do bác sĩ nghỉ"
+        if (a.doctorOff) {
+          return <Link to="/app/huy-lich"><Tag color="red" style={{ marginInlineEnd: 0 }}>Bác sĩ nghỉ · hủy lịch</Tag></Link>
         }
         return (
           <Popconfirm

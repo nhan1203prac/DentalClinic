@@ -10,3 +10,8 @@ export const checkInsReducer = checkIns.reducer
 const queue = createListSlice('queue', () => examinationApi.queue())
 export const fetchQueue = queue.fetchList
 export const queueReducer = queue.reducer
+
+// Lịch cần hủy do bác sĩ nghỉ (nhân viên)
+const affected = createListSlice('affected', () => examinationApi.affectedAppointments())
+export const fetchAffected = affected.fetchList
+export const affectedReducer = affected.reducer

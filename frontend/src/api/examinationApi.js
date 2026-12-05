@@ -6,6 +6,10 @@ export const examinationApi = {
   checkInList: () => request({ method: 'GET', url: '/tiep-nhan' }),
   // BR-30: tạo hồ sơ khám, trả về dòng đã có queueNumber
   checkIn: (appointmentId) => request({ method: 'POST', url: '/ho-so-kham', data: { appointmentId } }),
+  // BR-15: lịch chưa khám thuộc buổi đã nghỉ hoặc ngoài giờ làm mới
+  affectedAppointments: () => request({ method: 'GET', url: '/lich-hen/can-huy' }),
+  cancelByStaff: (appointmentId, message) =>
+    request({ method: 'PATCH', url: `/lich-hen/${appointmentId}/huy-boi-nhan-vien`, data: { message } }),
   // Hàng chờ của bác sĩ đang đăng nhập
   queue: () => request({ method: 'GET', url: '/bac-si/me/hang-cho' }),
   changeStatus: (appointmentId, status) =>

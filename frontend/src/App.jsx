@@ -12,6 +12,7 @@ import { BookingPage } from './pages/booking/BookingPage'
 import { ExamPage } from './pages/examination/ExamPage'
 import { CheckInPage } from './pages/examination/CheckInPage'
 import { QueuePage } from './pages/examination/QueuePage'
+import { StaffCancelPage } from './pages/examination/StaffCancelPage'
 import { PublicLayout } from './layouts/PublicLayout'
 import { LoginPage } from './pages/auth/LoginPage'
 import { RegisterPage } from './pages/auth/RegisterPage'
@@ -34,6 +35,7 @@ const APP_PAGES = {
   '/app/lich-kham': MyAppointmentsPage,
   '/app/tiep-nhan': CheckInPage,
   '/app/hang-cho': QueuePage,
+  '/app/huy-lich': StaffCancelPage,
 }
 
 // Vào /app thì chuyển tới màn hình đầu tiên trong menu của vai trò
