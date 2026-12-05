@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Alert, Button, Popconfirm, Space, Table, Typography, message } from 'antd'
+import { Alert, Button, Space, Table, Typography, message } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useDispatch, useSelector } from 'react-redux'
+import { useNavigate } from 'react-router-dom'
 import { examinationApi } from '../../api/examinationApi'
 import { AppointmentStatusTag } from '../../components/AppointmentStatusTag'
 import { useAutoReload } from '../../hooks/useAutoReload'
@@ -11,24 +12,25 @@ import { errorMessage } from '../../utils/formErrors'
 import { shortTime } from '../../utils/week'
 import { VisitContent } from './VisitContent'
 
-// Hàng chờ hôm nay của bác sĩ, chuyển đang khám rồi hoàn thành (BR-31)
+// Hàng chờ hôm nay của bác sĩ (BR-31). Hoàn thành lượt khám làm ở màn khám vì cần chẩn đoán và chốt dịch vụ
 export function QueuePage() {
   const dispatch = useDispatch()
+  const navigate = useNavigate()
   const { items, status, error } = useSelector((state) => state.queue)
-  const [changing, setChanging] = useState(null)
+  const [starting, setStarting] = useState(null)
 
   useAutoReload(fetchQueue)
 
-  async function changeStatus(appointmentId, next, successText) {
-    setChanging(appointmentId)
+  async function start(visit) {
+    setStarting(visit.appointmentId)
     try {
-      await examinationApi.changeStatus(appointmentId, next)
-      message.success(successText)
+      await examinationApi.changeStatus(visit.appointmentId, 'dang_kham')
+      navigate(`/app/kham/${visit.examRecordId}`)
     } catch (e) {
       message.error(errorMessage(e))
-    } finally {
-      setChanging(null)
       dispatch(fetchQueue())
+    } finally {
+      setStarting(null)
     }
   }
 
@@ -59,23 +61,16 @@ export function QueuePage() {
       render: (_, v) => {
         if (v.status === 'da_den') {
           return (
-            <Button type="primary" size="small" loading={changing === v.appointmentId} onClick={() => changeStatus(v.appointmentId, 'dang_kham', `Đang khám ${v.patientName}`)}>
+            <Button type="primary" size="small" loading={starting === v.appointmentId} onClick={() => start(v)}>
               Bắt đầu khám
             </Button>
           )
         }
         if (v.status === 'dang_kham') {
-          return (
-            <Popconfirm
-              title={`Hoàn thành lượt khám của ${v.patientName}?`}
-              description="Không chuyển ngược lại được."
-              okText="Hoàn thành"
-              cancelText="Chưa"
-              onConfirm={() => changeStatus(v.appointmentId, 'hoan_thanh', 'Đã hoàn thành lượt khám')}
-            >
-              <Button size="small" loading={changing === v.appointmentId}>Hoàn thành</Button>
-            </Popconfirm>
-          )
+          return <Button type="primary" ghost size="small" onClick={() => navigate(`/app/kham/${v.examRecordId}`)}>Mở màn khám</Button>
+        }
+        if (v.status === 'hoan_thanh') {
+          return <Button type="link" size="small" onClick={() => navigate(`/app/kham/${v.examRecordId}`)}>Xem hồ sơ</Button>
         }
         return null
       },

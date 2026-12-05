@@ -9,6 +9,7 @@ import { StaffPage } from './pages/admin/StaffPage'
 import { WeekSchedulePage } from './pages/admin/WeekSchedulePage'
 import { MyAppointmentsPage } from './pages/booking/MyAppointmentsPage'
 import { BookingPage } from './pages/booking/BookingPage'
+import { ExamPage } from './pages/examination/ExamPage'
 import { CheckInPage } from './pages/examination/CheckInPage'
 import { QueuePage } from './pages/examination/QueuePage'
 import { PublicLayout } from './layouts/PublicLayout'
@@ -66,6 +67,8 @@ export default function App() {
             />
           )
         })}
+        {/* Mở từ hàng chờ, không có trong menu */}
+        <Route path="kham/:id" element={<ProtectedRoute roles={['bac_si']}><ExamPage /></ProtectedRoute>} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 

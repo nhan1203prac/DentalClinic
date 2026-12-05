@@ -1,0 +1,168 @@
+import { useEffect, useState } from 'react'
+import { Alert, Button, Card, Form, Input, Popconfirm, Space, Tag, Typography, message } from 'antd'
+import { ArrowLeftOutlined } from '@ant-design/icons'
+import dayjs from 'dayjs'
+import { useNavigate } from 'react-router-dom'
+import { examinationApi } from '../../api/examinationApi'
+import { AppointmentStatusTag } from '../../components/AppointmentStatusTag'
+import { applyFieldErrors, errorMessage } from '../../utils/formErrors'
+import { shortTime } from '../../utils/week'
+import { PatientCard } from './PatientCard'
+import { toPayload, toRows } from './detailRows'
+import { ServiceDetails } from './ServiceDetails'
+
+const NOTE_FIELDS = [
+  { name: 'symptoms', label: 'Triệu chứng', rows: 3 },
+  { name: 'diagnosis', label: 'Chẩn đoán (bắt buộc khi hoàn thành)', rows: 2 },
+  { name: 'treatmentContent', label: 'Nội dung điều trị', rows: 3 },
+  { name: 'note', label: 'Ghi chú', rows: 2 },
+]
+
+const notesOf = (exam) => Object.fromEntries(NOTE_FIELDS.map((f) => [f.name, exam[f.name] ?? '']))
+
+export function ExamEditor({ initialExam }) {
+  const navigate = useNavigate()
+  const [form] = Form.useForm()
+  const [exam, setExam] = useState(initialExam)
+  const [rows, setRows] = useState(() => toRows(initialExam.details))
+  const [dirty, setDirty] = useState(false)
+  const [busy, setBusy] = useState(null)
+
+  // BR-33: chỉ sửa được khi lượt đang khám
+  const editable = exam.status === 'dang_kham'
+
+  // Cảnh báo khi đóng hoặc tải lại trang lúc còn nội dung chưa lưu
+  useEffect(() => {
+    if (!dirty) {
+      return undefined
+    }
+    const warn = (e) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
+
+  // Lưu cả nội dung khám lẫn dịch vụ; trả true khi cả hai đã lưu
+  async function save() {
+    const values = await form.validateFields().catch(() => null)
+    if (!values) {
+      return false
+    }
+    if (rows.some((r) => !r.detailId && !r.serviceId)) {
+      message.error('Chưa chọn dịch vụ cho dòng mới thêm')
+      return false
+    }
+    try {
+      await examinationApi.saveExam(exam.examRecordId, values)
+      const saved = await examinationApi.saveDetails(exam.appointmentId, toPayload(rows))
+      setExam(saved)
+      setRows(toRows(saved.details))
+      form.setFieldsValue(notesOf(saved))
+      setDirty(false)
+      return true
+    } catch (e) {
+      if (!applyFieldErrors(form, e)) {
+        message.error(errorMessage(e))
+      }
+      return false
+    }
+  }
+
+  async function saveOnly() {
+    setBusy('save')
+    if (await save()) {
+      message.success('Đã lưu hồ sơ khám')
+    }
+    setBusy(null)
+  }
+
+  // Lưu trước rồi mới hoàn thành; backend từ chối nếu thiếu chẩn đoán hoặc còn dịch vụ chưa chốt
+  async function complete() {
+    setBusy('complete')
+    if (await save()) {
+      try {
+        await examinationApi.changeStatus(exam.appointmentId, 'hoan_thanh')
+        setExam((prev) => ({ ...prev, status: 'hoan_thanh' }))
+        message.success('Đã hoàn thành lượt khám')
+      } catch (e) {
+        message.error(errorMessage(e))
+      }
+    }
+    setBusy(null)
+  }
+
+  const backButton = <Button icon={<ArrowLeftOutlined />} onClick={dirty ? undefined : () => navigate('/app/hang-cho')}>Về hàng chờ</Button>
+
+  return (
+    <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+      <Space wrap>
+        {dirty ? (
+          <Popconfirm title="Rời trang khi chưa lưu?" okText="Bỏ thay đổi" cancelText="Ở lại" onConfirm={() => navigate('/app/hang-cho')}>
+            {backButton}
+          </Popconfirm>
+        ) : (
+          backButton
+        )}
+        <Typography.Title level={3} style={{ margin: 0 }}>Khám số {exam.queueNumber}</Typography.Title>
+        <AppointmentStatusTag status={exam.status} />
+        <Typography.Text type="secondary">
+          {dayjs(exam.appointmentDate).format('DD/MM/YYYY')} · hẹn {shortTime(exam.appointmentTime)}
+        </Typography.Text>
+      </Space>
+
+      {!editable && (
+        <Alert
+          type="info"
+          showIcon
+          message={exam.status === 'hoan_thanh' ? 'Lượt khám đã hoàn thành, hồ sơ chỉ xem' : 'Bắt đầu khám ở hàng chờ rồi mới ghi hồ sơ được'}
+        />
+      )}
+
+      <PatientCard
+        exam={exam}
+        editable={editable}
+        // chỉ nối thêm tiền sử, không tải lại cả hồ sơ để không mất nội dung đang gõ
+        onHistoryAdded={(history) => setExam((prev) => ({ ...prev, medicalHistories: [...prev.medicalHistories, history] }))}
+      />
+
+      <Card title="Nội dung khám">
+        <Form form={form} name="exam" layout="vertical" requiredMark={false} disabled={!editable} initialValues={notesOf(initialExam)} onValuesChange={() => setDirty(true)}>
+          {NOTE_FIELDS.map((f) => (
+            <Form.Item key={f.name} name={f.name} label={f.label} rules={[{ max: 5000, message: 'Tối đa 5000 ký tự' }]}>
+              <Input.TextArea autoSize={{ minRows: f.rows, maxRows: 10 }} />
+            </Form.Item>
+          ))}
+        </Form>
+      </Card>
+
+      <Card title="Dịch vụ">
+        <ServiceDetails
+          rows={rows}
+          editable={editable}
+          onChange={(next) => {
+            setRows(next)
+            setDirty(true)
+          }}
+        />
+      </Card>
+
+      {editable && (
+        <Space wrap style={{ width: '100%', justifyContent: 'flex-end' }}>
+          {dirty && <Tag color="warning">Chưa lưu</Tag>}
+          <Button loading={busy === 'save'} disabled={busy !== null} onClick={saveOnly}>Lưu hồ sơ</Button>
+          <Popconfirm
+            title={`Hoàn thành lượt khám của ${exam.patientName}?`}
+            description="Hồ sơ được lưu và không sửa lại được."
+            okText="Hoàn thành"
+            cancelText="Chưa"
+            onConfirm={complete}
+          >
+            <Button type="primary" loading={busy === 'complete'} disabled={busy !== null}>Hoàn thành khám</Button>
+          </Popconfirm>
+        </Space>
+      )}
+    </Space>
+  )
+}
