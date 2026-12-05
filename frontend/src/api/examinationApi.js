@@ -13,6 +13,8 @@ export const examinationApi = {
   // Màn khám (BR-33, BR-34): hồ sơ lượt khám của bác sĩ đang đăng nhập
   exam: (examRecordId) => request({ method: 'GET', url: `/ho-so-kham/${examRecordId}` }),
   saveExam: (examRecordId, data) => request({ method: 'PUT', url: `/ho-so-kham/${examRecordId}`, data }),
+  saveTeeth: (examRecordId, teeth) =>
+    request({ method: 'PUT', url: `/ho-so-kham/${examRecordId}/so-do-rang`, data: { teeth } }),
   saveDetails: (appointmentId, details) =>
     request({ method: 'PUT', url: `/lich-hen/${appointmentId}/chi-tiet`, data: { details } }),
   addHistory: (patientId, data) => request({ method: 'POST', url: `/benh-nhan/${patientId}/tien-su`, data }),

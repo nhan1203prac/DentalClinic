@@ -6,10 +6,12 @@ import { useNavigate } from 'react-router-dom'
 import { examinationApi } from '../../api/examinationApi'
 import { AppointmentStatusTag } from '../../components/AppointmentStatusTag'
 import { applyFieldErrors, errorMessage } from '../../utils/formErrors'
+import { byToothNumber, toToothPayload } from '../../utils/teeth'
 import { shortTime } from '../../utils/week'
 import { PatientCard } from './PatientCard'
 import { toPayload, toRows } from './detailRows'
 import { ServiceDetails } from './ServiceDetails'
+import { ToothChart } from './ToothChart'
 
 const NOTE_FIELDS = [
   { name: 'symptoms', label: 'Triệu chứng', rows: 3 },
@@ -25,6 +27,7 @@ export function ExamEditor({ initialExam }) {
   const [form] = Form.useForm()
   const [exam, setExam] = useState(initialExam)
   const [rows, setRows] = useState(() => toRows(initialExam.details))
+  const [marks, setMarks] = useState(() => byToothNumber(initialExam.teeth))
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(null)
 
@@ -44,7 +47,8 @@ export function ExamEditor({ initialExam }) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
 
-  // Lưu cả nội dung khám lẫn dịch vụ; trả true khi cả hai đã lưu
+  // Lưu nội dung khám, sơ đồ răng và dịch vụ; trả true khi tất cả đã lưu.
+  // Dịch vụ lưu cuối: hai phần trước gửi lại được, còn dòng dịch vụ mới gửi lại sẽ bị thêm trùng
   async function save() {
     const values = await form.validateFields().catch(() => null)
     if (!values) {
@@ -56,9 +60,11 @@ export function ExamEditor({ initialExam }) {
     }
     try {
       await examinationApi.saveExam(exam.examRecordId, values)
+      await examinationApi.saveTeeth(exam.examRecordId, toToothPayload(marks))
       const saved = await examinationApi.saveDetails(exam.appointmentId, toPayload(rows))
       setExam(saved)
       setRows(toRows(saved.details))
+      setMarks(byToothNumber(saved.teeth))
       form.setFieldsValue(notesOf(saved))
       setDirty(false)
       return true
@@ -135,6 +141,18 @@ export function ExamEditor({ initialExam }) {
             </Form.Item>
           ))}
         </Form>
+      </Card>
+
+      <Card title="Sơ đồ răng">
+        <ToothChart
+          marks={marks}
+          previousTeeth={exam.previousTeeth}
+          editable={editable}
+          onChange={(next) => {
+            setMarks(next)
+            setDirty(true)
+          }}
+        />
       </Card>
 
       <Card title="Dịch vụ">
