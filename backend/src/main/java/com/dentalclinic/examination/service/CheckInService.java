@@ -22,6 +22,7 @@ import com.dentalclinic.appointment.repository.AppointmentRepository;
 import com.dentalclinic.examination.dto.CheckInDto;
 import com.dentalclinic.examination.entity.ExamRecord;
 import com.dentalclinic.examination.repository.ExamRecordRepository;
+import com.dentalclinic.schedule.entity.ScheduleStatus;
 import com.dentalclinic.schedule.entity.WorkSchedule;
 import com.dentalclinic.schedule.repository.WorkScheduleRepository;
 import com.dentalclinic.security.UserPrincipal;
@@ -71,6 +72,10 @@ public class CheckInService {
                 || !schedule.getWorkDate().isEqual(LocalDate.now(clock))) {
             throw new AppException(ResponseCode.APPOINTMENT_NOT_CHECKABLE);
         }
+        if (schedule.getStatus() == ScheduleStatus.nghi) {
+            throw new AppException(ResponseCode.APPOINTMENT_NOT_CHECKABLE,
+                    "Bác sĩ đã nghỉ buổi này, không tiếp nhận được; hãy hủy lịch");
+        }
 
         ExamRecord record = new ExamRecord();
         record.setAppointment(appointment);
@@ -96,6 +101,7 @@ public class CheckInService {
                 a.getPatient().getPatientId(), a.getPatient().getFullName(), a.getPatient().getDateOfBirth(),
                 a.getPatient().getAccount().getPhone(), a.getWorkSchedule().getDoctor().getDoctorId(),
                 a.getWorkSchedule().getDoctor().getFullName(), a.getReason(), services,
-                record != null ? record.getExamRecordId() : null, record != null ? record.getQueueNumber() : null);
+                record != null ? record.getExamRecordId() : null, record != null ? record.getQueueNumber() : null,
+                a.getWorkSchedule().getStatus() == ScheduleStatus.nghi);
     }
 }

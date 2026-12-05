@@ -39,4 +39,10 @@ public class WorkSchedule extends AuditableEntity {
 
     @Column(name = "ghi_chu")
     private String note;
+
+    // BR-15: khung khám bắt đầu lúc time có còn nằm trọn trong buổi đang làm việc hay không
+    public boolean covers(LocalTime time, int slotMinutes) {
+        return status == ScheduleStatus.lam_viec && !time.isBefore(startTime)
+                && !time.plusMinutes(slotMinutes).isAfter(endTime);
+    }
 }

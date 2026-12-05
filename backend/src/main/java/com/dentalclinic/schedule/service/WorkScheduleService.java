@@ -159,9 +159,7 @@ public class WorkScheduleService {
         // Chỉ lịch chưa khám xong mới cần xử lý; nghỉ thì mọi lịch bị ảnh hưởng, còn lại là lịch ngoài giờ mới
         List<AffectedAppointmentDto> affected = appointmentRepository
                 .findByWorkSchedule_ScheduleIdAndStatusInOrderByAppointmentTime(scheduleId, PENDING_STATUSES).stream()
-                .filter(appointment -> schedule.getStatus() == ScheduleStatus.nghi
-                        || appointment.getAppointmentTime().isBefore(start)
-                        || appointment.getAppointmentTime().plusMinutes(clinicProperties.getSlotMinutes()).isAfter(end))
+                .filter(appointment -> !schedule.covers(appointment.getAppointmentTime(), clinicProperties.getSlotMinutes()))
                 .map(AffectedAppointmentDto::of)
                 .toList();
         workScheduleRepository.save(schedule);

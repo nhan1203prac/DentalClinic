@@ -35,6 +35,8 @@ public enum ResponseCode {
     DATA_CONFLICT(HttpStatus.CONFLICT, "Dữ liệu xung đột với dữ liệu đã có"),
     SCHEDULE_HAS_APPOINTMENTS(HttpStatus.CONFLICT, "Ô lịch đã có lịch hẹn, hãy chuyển sang nghỉ để xử lý lịch hẹn"),
     APPOINTMENT_NOT_CANCELLABLE(HttpStatus.CONFLICT, "Chỉ hủy được lịch đang chờ khám và trước giờ hẹn"),
+    APPOINTMENT_NOT_AFFECTED(HttpStatus.CONFLICT,
+            "Chỉ hủy được lịch chưa khám bị ảnh hưởng do bác sĩ nghỉ hoặc đổi giờ làm"),
     APPOINTMENT_NOT_CHECKABLE(HttpStatus.CONFLICT, "Chỉ tiếp nhận được lịch đang chờ khám của hôm nay"),
     INVALID_STATUS_TRANSITION(HttpStatus.CONFLICT, "Không thể chuyển lịch hẹn sang trạng thái này"),
     DOCTOR_BUSY(HttpStatus.CONFLICT, "Bạn đang khám một người khác, hãy hoàn thành lượt đó trước"),

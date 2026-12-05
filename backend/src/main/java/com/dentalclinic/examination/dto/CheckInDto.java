@@ -24,4 +24,6 @@ public class CheckInDto {
     private final List<String> services;
     private final Integer examRecordId;
     private final Integer queueNumber;
+    // Buổi làm việc đã chuyển nghỉ: không tiếp nhận được, phải hủy lịch
+    private final boolean doctorOff;
 }
