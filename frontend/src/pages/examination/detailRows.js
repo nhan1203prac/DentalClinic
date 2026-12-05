@@ -5,6 +5,8 @@ export const toPayload = (rows) =>
   rows.map((r) => ({
     detailId: r.detailId,
     serviceId: r.detailId ? undefined : r.serviceId,
+    // dòng đã lưu giữ nguyên bước đã gắn
+    stepId: r.detailId ? undefined : r.stepId,
     status: r.status,
     toothNumber: r.toothNumber ?? null,
     note: r.note ?? '',

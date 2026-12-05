@@ -1,0 +1,25 @@
+// Khớp enum PlanStatus và StepStatus của backend
+export const PLAN_STATUSES = {
+  dang_thuc_hien: { color: 'processing', label: 'Đang thực hiện' },
+  tam_dung: { color: 'warning', label: 'Tạm dừng' },
+  hoan_thanh: { color: 'success', label: 'Hoàn thành' },
+}
+
+export const STEP_STATUSES = {
+  chua_thuc_hien: { color: 'default', label: 'Chưa thực hiện' },
+  da_thuc_hien: { color: 'success', label: 'Đã thực hiện' },
+  huy: { color: 'error', label: 'Đã hủy' },
+}
+
+// BR-41: bước chỉ làm được khi lộ trình đang thực hiện và bước chưa thực hiện
+export const isPerformable = (plan, step) => plan.status === 'dang_thuc_hien' && step.status === 'chua_thuc_hien'
+
+// Nhãn ngắn của từng bước, tra theo stepId để hiện ở bảng dịch vụ
+export const stepLabels = (plans) =>
+  Object.fromEntries(plans.flatMap((p) => p.steps.map((s) => [s.stepId, `Bước ${s.stepOrder} · ${p.planName}`])))
+
+// Bỏ các dòng dịch vụ chưa lưu đang gắn vào bước của lộ trình này mà không còn làm được
+export function dropUnperformableRows(rows, plan) {
+  const blocked = new Set(plan.steps.filter((s) => !isPerformable(plan, s)).map((s) => s.stepId))
+  return rows.filter((r) => r.detailId || !blocked.has(r.stepId))
+}

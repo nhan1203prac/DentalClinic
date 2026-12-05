@@ -7,11 +7,13 @@ import { examinationApi } from '../../api/examinationApi'
 import { AppointmentStatusTag } from '../../components/AppointmentStatusTag'
 import { applyFieldErrors, errorMessage } from '../../utils/formErrors'
 import { byToothNumber, toToothPayload } from '../../utils/teeth'
+import { dropUnperformableRows, stepLabels } from '../../utils/treatment'
 import { shortTime } from '../../utils/week'
 import { PatientCard } from './PatientCard'
 import { toPayload, toRows } from './detailRows'
 import { ServiceDetails } from './ServiceDetails'
 import { ToothChart } from './ToothChart'
+import { TreatmentPlans } from './TreatmentPlans'
 
 const NOTE_FIELDS = [
   { name: 'symptoms', label: 'Triệu chứng', rows: 3 },
@@ -74,6 +76,24 @@ export function ExamEditor({ initialExam }) {
       }
       return false
     }
+  }
+
+  // Thay lộ trình vừa đổi mà không tải lại hồ sơ, để không mất nội dung đang gõ
+  function changePlan(plan) {
+    setExam((prev) => ({
+      ...prev,
+      plans: prev.plans.some((p) => p.planId === plan.planId)
+        ? prev.plans.map((p) => (p.planId === plan.planId ? plan : p))
+        : [...prev.plans, plan],
+    }))
+    setRows((prev) => dropUnperformableRows(prev, plan))
+  }
+
+  // BR-41: làm một bước là thêm dòng dịch vụ gắn bước đó; bước đổi trạng thái khi lưu hồ sơ
+  function performStep(step) {
+    setRows((prev) => [...prev, { key: `s${step.stepId}`, stepId: step.stepId, serviceId: step.serviceId ?? undefined, status: 'da_thuc_hien' }])
+    setDirty(true)
+    message.info('Đã thêm vào bảng Dịch vụ, bấm "Lưu hồ sơ" để ghi nhận')
   }
 
   async function saveOnly() {
@@ -155,9 +175,21 @@ export function ExamEditor({ initialExam }) {
         />
       </Card>
 
+      <Card title="Lộ trình điều trị">
+        <TreatmentPlans
+          patientId={exam.patientId}
+          plans={exam.plans}
+          editable={editable}
+          linkedStepIds={rows.map((r) => r.stepId).filter(Boolean)}
+          onPlanChanged={changePlan}
+          onPerform={performStep}
+        />
+      </Card>
+
       <Card title="Dịch vụ">
         <ServiceDetails
           rows={rows}
+          stepLabels={stepLabels(exam.plans)}
           editable={editable}
           onChange={(next) => {
             setRows(next)

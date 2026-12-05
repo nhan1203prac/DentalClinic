@@ -21,7 +21,7 @@ let newRowCount = 0
 
 // BR-33, BR-34: chốt dịch vụ đăng ký và thêm dịch vụ phát sinh.
 // Dòng đã lưu không xóa được; dòng mới chưa lưu thì bỏ được
-export function ServiceDetails({ rows, editable, onChange }) {
+export function ServiceDetails({ rows, stepLabels, editable, onChange }) {
   const dispatch = useDispatch()
   const { items: services, status } = useSelector((state) => state.services)
 
@@ -40,24 +40,26 @@ export function ServiceDetails({ rows, editable, onChange }) {
     {
       title: 'Dịch vụ',
       width: 260,
-      render: (_, r) =>
-        r.detailId ? (
-          <>
-            {r.serviceName}
-            {r.status === 'dang_ky' && <div><Tag color="warning">Chưa chốt</Tag></div>}
-          </>
-        ) : (
-          <Select
-            showSearch
-            style={{ width: '100%' }}
-            placeholder="Chọn dịch vụ"
-            optionFilterProp="label"
-            loading={status === 'loading'}
-            value={r.serviceId}
-            onChange={(serviceId) => patch(r.key, { serviceId })}
-            options={services.map((s) => ({ value: s.serviceId, label: s.serviceName }))}
-          />
-        ),
+      render: (_, r) => (
+        <>
+          {r.detailId ? (
+            r.serviceName
+          ) : (
+            <Select
+              showSearch
+              style={{ width: '100%' }}
+              placeholder="Chọn dịch vụ"
+              optionFilterProp="label"
+              loading={status === 'loading'}
+              value={r.serviceId}
+              onChange={(serviceId) => patch(r.key, { serviceId })}
+              options={services.map((s) => ({ value: s.serviceId, label: s.serviceName }))}
+            />
+          )}
+          {r.status === 'dang_ky' && <div><Tag color="warning">Chưa chốt</Tag></div>}
+          {r.stepId && <div><Tag color="blue" style={{ whiteSpace: 'normal' }}>{stepLabels[r.stepId] ?? 'Bước lộ trình'}</Tag></div>}
+        </>
+      ),
     },
     {
       title: 'Răng',
