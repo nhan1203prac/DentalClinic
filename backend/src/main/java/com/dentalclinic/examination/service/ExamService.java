@@ -1,5 +1,7 @@
 package com.dentalclinic.examination.service;
 
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -22,8 +24,11 @@ import com.dentalclinic.common.ResponseCode;
 import com.dentalclinic.examination.dto.AppointmentDetailsRequest;
 import com.dentalclinic.examination.dto.ExamDto;
 import com.dentalclinic.examination.dto.ExamUpdateRequest;
+import com.dentalclinic.examination.dto.ToothChartRequest;
 import com.dentalclinic.examination.entity.ExamRecord;
+import com.dentalclinic.examination.entity.ToothRecord;
 import com.dentalclinic.examination.repository.ExamRecordRepository;
+import com.dentalclinic.examination.repository.ToothRecordRepository;
 import com.dentalclinic.patient.entity.MedicalHistory;
 import com.dentalclinic.patient.entity.Patient;
 import com.dentalclinic.patient.repository.MedicalHistoryRepository;
@@ -40,6 +45,7 @@ public class ExamService {
     private final DentalServiceRepository dentalServiceRepository;
     private final MedicalHistoryRepository medicalHistoryRepository;
     private final PatientRepository patientRepository;
+    private final ToothRecordRepository toothRecordRepository;
 
     @Transactional(readOnly = true)
     public ExamDto get(Integer examRecordId, UserPrincipal user) {
@@ -88,6 +94,61 @@ public class ExamService {
             }
         }
         return toDto(record);
+    }
+
+    // BR-33: mỗi răng một dòng mỗi lần khám. Chỉ lưu răng được đánh dấu; khi lượt còn đang khám thì bỏ đánh dấu được
+    @Transactional
+    public ExamDto saveTeeth(Integer examRecordId, ToothChartRequest request, UserPrincipal user) {
+        ExamRecord record = findOwnRecord(examRecordId, user);
+        checkEditable(record.getAppointment());
+
+        Map<Short, ToothChartRequest.Item> wanted = new LinkedHashMap<>();
+        for (ToothChartRequest.Item item : request.getTeeth()) {
+            checkTooth(item.getToothNumber());
+            if (wanted.put(item.getToothNumber(), item) != null) {
+                throw new AppException(ResponseCode.BAD_REQUEST, "Răng " + item.getToothNumber() + " bị gửi hai lần");
+            }
+        }
+
+        // Sửa dòng đã có thay vì xóa rồi thêm lại, để không đụng ràng buộc duy nhất (hồ sơ, số răng)
+        for (ToothRecord tooth : teethOf(examRecordId)) {
+            ToothChartRequest.Item item = wanted.remove(tooth.getToothNumber());
+            if (item == null) {
+                toothRecordRepository.delete(tooth);
+            } else {
+                apply(tooth, item);
+            }
+        }
+        for (ToothChartRequest.Item item : wanted.values()) {
+            ToothRecord tooth = new ToothRecord();
+            tooth.setExamRecord(record);
+            tooth.setToothNumber(item.getToothNumber());
+            apply(tooth, item);
+            toothRecordRepository.save(tooth);
+        }
+        return toDto(record);
+    }
+
+    private static void apply(ToothRecord tooth, ToothChartRequest.Item item) {
+        tooth.setCondition(item.getCondition());
+        tooth.setNote(blankToNull(item.getNote()));
+    }
+
+    private List<ToothRecord> teethOf(Integer examRecordId) {
+        return toothRecordRepository.findByExamRecord_ExamRecordIdOrderByToothNumber(examRecordId);
+    }
+
+    // Tình trạng mới nhất của từng răng trước lần khám này (danh sách đầu vào đã xếp lần gần nhất đứng đầu)
+    private List<ExamDto.PreviousTooth> previousTeethOf(Appointment appointment) {
+        Map<Short, ToothRecord> latest = new LinkedHashMap<>();
+        toothRecordRepository.findEarlier(appointment.getPatient().getPatientId(),
+                        appointment.getWorkSchedule().getWorkDate(), appointment.getAppointmentTime())
+                .forEach(t -> latest.putIfAbsent(t.getToothNumber(), t));
+        return latest.values().stream()
+                .sorted(Comparator.comparing(ToothRecord::getToothNumber))
+                .map(t -> new ExamDto.PreviousTooth(t.getToothNumber(), t.getCondition().name(), t.getNote(),
+                        t.getExamRecord().getAppointment().getWorkSchedule().getWorkDate()))
+                .toList();
     }
 
     // BR-33: bổ sung tiền sử cho người đang được chính bác sĩ này khám; chỉ thêm, không sửa mục cũ
@@ -162,10 +223,14 @@ public class ExamService {
                 .map(d -> new ExamDto.Detail(d.getDetailId(), d.getDentalService().getServiceId(),
                         d.getDentalService().getServiceName(), d.getStatus().name(), d.getToothNumber(), d.getNote()))
                 .toList();
+        List<ExamDto.Tooth> teeth = teethOf(record.getExamRecordId()).stream()
+                .map(t -> new ExamDto.Tooth(t.getToothNumber(), t.getCondition().name(), t.getNote()))
+                .toList();
         return new ExamDto(record.getExamRecordId(), a.getAppointmentId(), record.getQueueNumber(),
                 a.getWorkSchedule().getWorkDate(), a.getAppointmentTime(), a.getStatus().name(), a.getReason(),
                 p.getPatientId(), p.getFullName(), p.getDateOfBirth(), p.getGender(), p.getAddress(), histories,
-                record.getSymptoms(), record.getDiagnosis(), record.getTreatmentContent(), record.getNote(), details);
+                record.getSymptoms(), record.getDiagnosis(), record.getTreatmentContent(), record.getNote(), details,
+                teeth, previousTeethOf(a));
     }
 
     private static ExamDto.History toDto(MedicalHistory h) {

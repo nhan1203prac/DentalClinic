@@ -17,6 +17,7 @@ import com.dentalclinic.common.ApiResponse;
 import com.dentalclinic.examination.dto.AppointmentDetailsRequest;
 import com.dentalclinic.examination.dto.ExamDto;
 import com.dentalclinic.examination.dto.ExamUpdateRequest;
+import com.dentalclinic.examination.dto.ToothChartRequest;
 import com.dentalclinic.examination.service.ExamService;
 import com.dentalclinic.security.UserPrincipal;
 
@@ -36,6 +37,12 @@ public class ExamController {
     public ApiResponse<ExamDto> update(@PathVariable Integer id, @Valid @RequestBody ExamUpdateRequest request,
             @AuthenticationPrincipal UserPrincipal user) {
         return ApiResponse.success(examService.update(id, request, user));
+    }
+
+    @PutMapping("/ho-so-kham/{id}/so-do-rang")
+    public ApiResponse<ExamDto> saveTeeth(@PathVariable Integer id, @Valid @RequestBody ToothChartRequest request,
+            @AuthenticationPrincipal UserPrincipal user) {
+        return ApiResponse.success(examService.saveTeeth(id, request, user));
     }
 
     @PutMapping("/lich-hen/{id}/chi-tiet")

@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +31,10 @@ import com.dentalclinic.common.AppException;
 import com.dentalclinic.common.ResponseCode;
 import com.dentalclinic.examination.dto.AppointmentDetailsRequest;
 import com.dentalclinic.examination.dto.ExamUpdateRequest;
+import com.dentalclinic.examination.dto.ToothChartRequest;
+import com.dentalclinic.examination.entity.ToothCondition;
+import com.dentalclinic.examination.entity.ToothRecord;
+import com.dentalclinic.examination.repository.ToothRecordRepository;
 import com.dentalclinic.examination.entity.ExamRecord;
 import com.dentalclinic.examination.repository.ExamRecordRepository;
 import com.dentalclinic.patient.entity.Patient;
@@ -45,6 +50,7 @@ class ExamServiceTest {
     private static final UserPrincipal DOCTOR = new UserPrincipal(3, "bs", "bac_si", true);
 
     private AppointmentDetailRepository detailRepository;
+    private ToothRecordRepository toothRecordRepository;
     private DentalServiceRepository dentalServiceRepository;
     private MedicalHistoryRepository medicalHistoryRepository;
     private ExamService service;
@@ -58,8 +64,10 @@ class ExamServiceTest {
         detailRepository = mock(AppointmentDetailRepository.class);
         dentalServiceRepository = mock(DentalServiceRepository.class);
         medicalHistoryRepository = mock(MedicalHistoryRepository.class);
+        toothRecordRepository = mock(ToothRecordRepository.class);
         service = new ExamService(examRecordRepository, mock(AppointmentRepository.class), detailRepository,
-                dentalServiceRepository, medicalHistoryRepository, mock(PatientRepository.class));
+                dentalServiceRepository, medicalHistoryRepository, mock(PatientRepository.class),
+                toothRecordRepository);
 
         Account account = new Account();
         account.setAccountId(3);
@@ -183,6 +191,69 @@ class ExamServiceTest {
                     "răng " + tooth);
         }
         verify(detailRepository, never()).save(any());
+    }
+
+    private ToothRecord tooth(int number, ToothCondition condition, ExamRecord owner) {
+        ToothRecord tooth = new ToothRecord();
+        tooth.setExamRecord(owner);
+        tooth.setToothNumber((short) number);
+        tooth.setCondition(condition);
+        return tooth;
+    }
+
+    private static ToothChartRequest chart(Object... pairs) {
+        List<ToothChartRequest.Item> items = new ArrayList<>();
+        for (int i = 0; i < pairs.length; i += 2) {
+            ToothChartRequest.Item item = new ToothChartRequest.Item();
+            item.setToothNumber(((Integer) pairs[i]).shortValue());
+            item.setCondition((ToothCondition) pairs[i + 1]);
+            items.add(item);
+        }
+        ToothChartRequest request = new ToothChartRequest();
+        request.setTeeth(items);
+        return request;
+    }
+
+    @Test
+    void replacesToothMarksOfThisVisit() {
+        ToothRecord kept = tooth(36, ToothCondition.sau_rang, record);
+        ToothRecord removed = tooth(11, ToothCondition.can_nho, record);
+        when(toothRecordRepository.findByExamRecord_ExamRecordIdOrderByToothNumber(8)).thenReturn(List.of(removed, kept));
+
+        service.saveTeeth(8, chart(36, ToothCondition.da_tram, 48, ToothCondition.mat_rang), DOCTOR);
+
+        assertEquals(ToothCondition.da_tram, kept.getCondition());
+        verify(toothRecordRepository).delete(removed);
+        ArgumentCaptor<ToothRecord> saved = ArgumentCaptor.forClass(ToothRecord.class);
+        verify(toothRecordRepository).save(saved.capture());
+        assertEquals((short) 48, saved.getValue().getToothNumber());
+    }
+
+    @Test
+    void rejectsInvalidToothChart() {
+        assertEquals(ResponseCode.BAD_REQUEST,
+                codeOf(() -> service.saveTeeth(8, chart(30, ToothCondition.sau_rang), DOCTOR)));
+        assertEquals(ResponseCode.BAD_REQUEST, codeOf(() -> service.saveTeeth(8,
+                chart(36, ToothCondition.sau_rang, 36, ToothCondition.da_tram), DOCTOR)));
+        appointment.setStatus(AppointmentStatus.hoan_thanh);
+        assertEquals(ResponseCode.EXAM_NOT_EDITABLE, codeOf(() -> service.saveTeeth(8, chart(), DOCTOR)));
+        verify(toothRecordRepository, never()).save(any());
+        verify(toothRecordRepository, never()).delete(any());
+    }
+
+    @Test
+    void showsLatestEarlierStatePerTooth() {
+        // truy vấn trả lần khám gần nhất trước
+        ToothRecord newer = tooth(36, ToothCondition.da_tram, record);
+        ToothRecord older = tooth(36, ToothCondition.sau_rang, record);
+        ToothRecord other = tooth(11, ToothCondition.boc_su, record);
+        when(toothRecordRepository.findEarlier(5, LocalDate.of(2026, 11, 30), LocalTime.of(9, 0)))
+                .thenReturn(List.of(newer, older, other));
+
+        var previous = service.get(8, DOCTOR).getPreviousTeeth();
+
+        assertEquals(List.of((short) 11, (short) 36), previous.stream().map(t -> t.getToothNumber()).toList());
+        assertEquals("da_tram", previous.get(1).getCondition());
     }
 
     @Test

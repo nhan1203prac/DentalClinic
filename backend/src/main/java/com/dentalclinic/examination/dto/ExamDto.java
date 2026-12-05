@@ -31,6 +31,9 @@ public class ExamDto {
     private final String treatmentContent;
     private final String note;
     private final List<Detail> details;
+    // Sơ đồ răng đánh dấu trong lần khám này, và tình trạng mới nhất của từng răng từ các lần khám trước
+    private final List<Tooth> teeth;
+    private final List<PreviousTooth> previousTeeth;
 
     @Getter
     @AllArgsConstructor
@@ -40,6 +43,23 @@ public class ExamDto {
         private final String historyName;
         private final String note;
         private final LocalDateTime recordedAt;
+    }
+
+    @Getter
+    @AllArgsConstructor
+    public static class Tooth {
+        private final Short toothNumber;
+        private final String condition;
+        private final String note;
+    }
+
+    @Getter
+    @AllArgsConstructor
+    public static class PreviousTooth {
+        private final Short toothNumber;
+        private final String condition;
+        private final String note;
+        private final LocalDate examDate;
     }
 
     @Getter
