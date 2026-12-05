@@ -60,6 +60,11 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Intege
     List<Appointment> findFrom(@Param("fromDate") java.time.LocalDate fromDate,
             @Param("statuses") Collection<AppointmentStatus> statuses);
 
+    // BR-32: lịch ở trạng thái đã cho đến hết một ngày, trong các buổi ở trạng thái đã cho
+    List<Appointment> findByStatusAndWorkSchedule_WorkDateLessThanEqualAndWorkSchedule_Status(
+            AppointmentStatus status, java.time.LocalDate until,
+            com.dentalclinic.schedule.entity.ScheduleStatus scheduleStatus);
+
     // Số lượt của một bác sĩ trong một ngày đang ở trạng thái đã cho
     long countByWorkSchedule_Doctor_DoctorIdAndWorkSchedule_WorkDateAndStatus(Integer doctorId,
             java.time.LocalDate date, AppointmentStatus status);
