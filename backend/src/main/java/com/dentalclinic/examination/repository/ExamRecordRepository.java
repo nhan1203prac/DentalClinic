@@ -18,6 +18,14 @@ public interface ExamRecordRepository extends JpaRepository<ExamRecord, Integer>
 
     Optional<ExamRecord> findByAppointment_AppointmentId(Integer appointmentId);
 
+    // Các lần khám của một người ở trạng thái đã cho, lần mới nhất trước
+    @Query("""
+            select r from ExamRecord r join fetch r.appointment a join fetch a.workSchedule s join fetch s.doctor
+            where a.patient.patientId = :patientId and a.status = :status
+            order by s.workDate desc, a.appointmentTime desc, r.examRecordId desc""")
+    List<ExamRecord> findByPatientAndStatus(@Param("patientId") Integer patientId,
+            @Param("status") AppointmentStatus status);
+
     // Hàng chờ của một bác sĩ trong ngày: các lượt đã tiếp nhận, theo số thứ tự
     @Query("""
             select r from ExamRecord r join fetch r.appointment l join fetch l.patient

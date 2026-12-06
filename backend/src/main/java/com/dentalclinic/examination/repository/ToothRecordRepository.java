@@ -2,6 +2,7 @@ package com.dentalclinic.examination.repository;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -10,6 +11,8 @@ import com.dentalclinic.examination.entity.ToothRecord;
 
 public interface ToothRecordRepository extends JpaRepository<ToothRecord, Integer> {
     List<ToothRecord> findByExamRecord_ExamRecordIdOrderByToothNumber(Integer examRecordId);
+
+    List<ToothRecord> findByExamRecord_ExamRecordIdInOrderByToothNumber(Collection<Integer> examRecordIds);
 
     // Sơ đồ của các lần khám trước thời điểm (date, time) của người này, lần gần nhất đứng đầu
     @Query("""
