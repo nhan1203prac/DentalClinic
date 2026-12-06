@@ -31,11 +31,13 @@ export const APP_MENU = [
   { path: '/app/tai-khoan', label: 'Thông tin tài khoản', icon: <UserOutlined />, roles: ['benh_nhan'] },
 
   { path: '/app/tiep-nhan', label: 'Tiếp nhận hôm nay', icon: <ContactsOutlined />, roles: ['nhan_vien'] },
-  { path: '/app/benh-nhan', label: 'Tra cứu bệnh nhân', icon: <SearchOutlined />, roles: ['nhan_vien'] },
   { path: '/app/huy-lich', label: 'Hủy lịch do bác sĩ nghỉ', icon: <StopOutlined />, roles: ['nhan_vien'] },
 
   { path: '/app/hang-cho', label: 'Hàng chờ hôm nay', icon: <UnorderedListOutlined />, roles: ['bac_si'] },
   { path: '/app/lich-lam-viec', label: 'Lịch làm việc', icon: <ScheduleOutlined />, roles: ['bac_si'] },
+
+  // đặt sau nhóm của bác sĩ để màn đầu tiên của bác sĩ vẫn là hàng chờ
+  { path: '/app/benh-nhan', label: 'Tra cứu bệnh nhân', icon: <SearchOutlined />, roles: ['nhan_vien', 'bac_si'] },
 
   { path: '/app/lich-tuan', label: 'Sắp lịch tuần', icon: <CalendarOutlined />, roles: ['chu_phong_kham'] },
   { path: '/app/nhan-vien', label: 'Nhân viên', icon: <TeamOutlined />, roles: ['chu_phong_kham'] },
