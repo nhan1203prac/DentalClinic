@@ -2,6 +2,7 @@ package com.dentalclinic.appointment.service;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -78,7 +79,7 @@ public class BookingService {
         }
         WorkSchedule schedule = workScheduleRepository.findById(request.getScheduleId())
                 .orElseThrow(() -> new AppException(ResponseCode.SCHEDULE_NOT_FOUND));
-        checkBookable(schedule, request);
+        checkBookable(schedule, request.getAppointmentTime());
 
         Patient patient = request.getPatientId() != null
                 ? findOwnPatient(request.getPatientId(), user)
@@ -95,12 +96,7 @@ public class BookingService {
         appointment.setWorkSchedule(schedule);
         appointment.setAppointmentTime(request.getAppointmentTime());
         appointment.setReason(blankToNull(request.getReason()));
-        try {
-            // flush ngay để UQ_LICH_HEN_lich_gio báo lỗi tại đây (BR-21)
-            appointmentRepository.saveAndFlush(appointment);
-        } catch (DataIntegrityViolationException ex) {
-            throw new AppException(ResponseCode.SLOT_TAKEN);
-        }
+        saveAppointment(appointment);
         for (DentalService service : services) {
             AppointmentDetail detail = new AppointmentDetail();
             detail.setAppointment(appointment);
@@ -110,8 +106,17 @@ public class BookingService {
         return AppointmentDto.from(appointment, services.stream().map(DentalService::getServiceName).toList(), true);
     }
 
+    // flush ngay để UQ_LICH_HEN_lich_gio báo lỗi tại đây (BR-21)
+    void saveAppointment(Appointment appointment) {
+        try {
+            appointmentRepository.saveAndFlush(appointment);
+        } catch (DataIntegrityViolationException ex) {
+            throw new AppException(ResponseCode.SLOT_TAKEN);
+        }
+    }
+
     // BR-25, BR-22: ngày trong khoảng cho phép; giờ phải là một khung còn đặt được của buổi làm việc
-    private void checkBookable(WorkSchedule schedule, BookingRequest request) {
+    void checkBookable(WorkSchedule schedule, LocalTime time) {
         LocalDate today = LocalDate.now(clock);
         LocalDate last = today.plusDays(clinic.getMaxBookingDays() - 1L);
         if (schedule.getWorkDate().isBefore(today) || schedule.getWorkDate().isAfter(last)) {
@@ -121,7 +126,7 @@ public class BookingService {
             throw new AppException(ResponseCode.INVALID_SLOT);
         }
         SlotDto slot = slotService.slotsOf(schedule).stream()
-                .filter(s -> s.getTime().equals(request.getAppointmentTime()))
+                .filter(s -> s.getTime().equals(time))
                 .findFirst()
                 .orElseThrow(() -> new AppException(ResponseCode.INVALID_SLOT));
         if (!slot.isAvailable()) {

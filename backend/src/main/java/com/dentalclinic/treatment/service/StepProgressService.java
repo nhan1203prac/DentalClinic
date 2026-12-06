@@ -1,10 +1,12 @@
 package com.dentalclinic.treatment.service;
 
+import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import com.dentalclinic.appointment.entity.Appointment;
 import com.dentalclinic.appointment.entity.AppointmentDetail;
+import com.dentalclinic.appointment.entity.AppointmentStatus;
 import com.dentalclinic.appointment.entity.DetailStatus;
 import com.dentalclinic.appointment.repository.AppointmentDetailRepository;
 import com.dentalclinic.catalog.entity.DentalService;
@@ -12,6 +14,7 @@ import com.dentalclinic.common.AppException;
 import com.dentalclinic.common.ResponseCode;
 import com.dentalclinic.treatment.entity.PlanStatus;
 import com.dentalclinic.treatment.entity.StepStatus;
+import com.dentalclinic.treatment.entity.TreatmentPlan;
 import com.dentalclinic.treatment.entity.TreatmentStep;
 import com.dentalclinic.treatment.repository.TreatmentStepRepository;
 
@@ -19,6 +22,10 @@ import com.dentalclinic.treatment.repository.TreatmentStepRepository;
 @Service
 @RequiredArgsConstructor
 public class StepProgressService {
+    // Lịch còn giữ bước; đã hủy, vắng mặt hay đã khám xong mà bước chưa làm thì không tính
+    private static final List<AppointmentStatus> HOLDING =
+            List.of(AppointmentStatus.da_dat, AppointmentStatus.da_den, AppointmentStatus.dang_kham);
+
     private final TreatmentStepRepository stepRepository;
     private final AppointmentDetailRepository appointmentDetailRepository;
 
@@ -50,6 +57,27 @@ public class StepProgressService {
         return service == null ? null : service.getServiceId();
     }
 
+    // BR-43, BR-44: bước đã có lịch còn hiệu lực từ hôm nay trở đi
+    public boolean hasActiveAppointment(Integer stepId, LocalDate today) {
+        return appointmentDetailRepository
+                .existsByStep_StepIdAndAppointment_StatusInAndAppointment_WorkSchedule_WorkDateGreaterThanEqual(
+                        stepId, HOLDING, today);
+    }
+
+    // BR-45: không còn bước chờ làm và đã làm ít nhất một bước thì lộ trình hoàn thành; có bước chờ trở lại thì mở lại
+    public void refreshPlanStatus(TreatmentPlan plan) {
+        List<TreatmentStep> steps = stepRepository.findByTreatmentPlan_PlanIdInOrderByStepOrder(List.of(plan.getPlanId()));
+        boolean pending = steps.stream().anyMatch(s -> s.getStatus() == StepStatus.chua_thuc_hien);
+        boolean done = steps.stream().anyMatch(s -> s.getStatus() == StepStatus.da_thuc_hien);
+        if (plan.getStatus() == PlanStatus.hoan_thanh) {
+            if (pending) {
+                plan.setStatus(PlanStatus.dang_thuc_hien);
+            }
+        } else if (!pending && done) {
+            plan.setStatus(PlanStatus.hoan_thanh);
+        }
+    }
+
     // BR-41: dòng đã thực hiện thì bước đã thực hiện; đổi lại khi còn đang khám thì bước trở về chưa thực hiện
     public void sync(AppointmentDetail detail) {
         TreatmentStep step = detail.getStep();
@@ -60,11 +88,13 @@ public class StepProgressService {
             if (step.getStatus() != StepStatus.da_thuc_hien) {
                 checkPerformable(step);
                 step.setStatus(StepStatus.da_thuc_hien);
+                refreshPlanStatus(step.getTreatmentPlan());
             }
         } else if (step.getStatus() == StepStatus.da_thuc_hien && !appointmentDetailRepository
                 .existsByStep_StepIdAndStatusAndDetailIdNot(step.getStepId(), DetailStatus.da_thuc_hien,
                         detail.getDetailId())) {
             step.setStatus(StepStatus.chua_thuc_hien);
+            refreshPlanStatus(step.getTreatmentPlan());
         }
     }
 

@@ -43,6 +43,7 @@ class TreatmentPlanServiceTest {
     private static final UserPrincipal DOCTOR = new UserPrincipal(3, "bs", "bac_si", true);
 
     private TreatmentStepRepository stepRepository;
+    private StepProgressService stepProgressService;
     private TreatmentPlanService service;
     private TreatmentPlan plan;
     private TreatmentStep step;
@@ -53,8 +54,10 @@ class TreatmentPlanServiceTest {
         stepRepository = mock(TreatmentStepRepository.class);
         AppointmentRepository appointmentRepository = mock(AppointmentRepository.class);
         DoctorRepository doctorRepository = mock(DoctorRepository.class);
+        stepProgressService = mock(StepProgressService.class);
         service = new TreatmentPlanService(planRepository, stepRepository, appointmentRepository,
                 mock(PatientRepository.class), doctorRepository, mock(DentalServiceRepository.class),
+                stepProgressService,
                 Clock.fixed(TODAY.atTime(9, 0).atZone(ZONE).toInstant(), ZONE));
 
         Patient patient = new Patient();
@@ -151,7 +154,23 @@ class TreatmentPlanServiceTest {
                 codeOf(() -> service.updateStep(3, stepUpdate(null, null), DOCTOR)));
         plan.setStatus(PlanStatus.hoan_thanh);
         assertEquals(ResponseCode.PLAN_NOT_EDITABLE,
-                codeOf(() -> service.addStep(1, stepRequest("a", null), DOCTOR)));
+                codeOf(() -> service.updateStep(3, stepUpdate(null, null), DOCTOR)));
         verify(stepRepository, never()).save(any());
+    }
+
+    @Test
+    void addingStepReopensCompletedPlan() {
+        plan.setStatus(PlanStatus.hoan_thanh);
+
+        service.addStep(1, stepRequest("a", null), DOCTOR);
+
+        assertEquals(PlanStatus.dang_thuc_hien, plan.getStatus());
+    }
+
+    @Test
+    void cancellingStepRefreshesPlanStatus() {
+        service.updateStep(3, stepUpdate(StepStatus.huy, null), DOCTOR);
+
+        verify(stepProgressService).refreshPlanStatus(plan);
     }
 }

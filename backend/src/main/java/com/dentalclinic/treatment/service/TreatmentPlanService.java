@@ -44,6 +44,7 @@ public class TreatmentPlanService {
     private final PatientRepository patientRepository;
     private final DoctorRepository doctorRepository;
     private final DentalServiceRepository dentalServiceRepository;
+    private final StepProgressService stepProgressService;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -95,11 +96,13 @@ public class TreatmentPlanService {
         return PlanDto.of(plan, stepsOf(planId));
     }
 
-    // Số thứ tự tự tăng, không đổi chỗ và không xóa bước
+    // Số thứ tự tự tăng, không đổi chỗ và không xóa bước. Thêm bước vào lộ trình đã hoàn thành thì mở lại (BR-45)
     @Transactional
     public PlanDto addStep(Integer planId, StepRequest request, UserPrincipal user) {
         TreatmentPlan plan = findPlan(planId, user);
-        checkEditable(plan);
+        if (plan.getStatus() == PlanStatus.hoan_thanh) {
+            plan.setStatus(PlanStatus.dang_thuc_hien);
+        }
         List<TreatmentStep> steps = new ArrayList<>(stepsOf(planId));
         int order = steps.stream().mapToInt(TreatmentStep::getStepOrder).max().orElse(0) + 1;
         steps.add(newStep(plan, order, request));
@@ -126,6 +129,8 @@ public class TreatmentPlanService {
         apply(step, request);
         if (request.getStatus() != null) {
             step.setStatus(request.getStatus());
+            // hủy bước cuối đang chờ cũng có thể làm xong lộ trình (BR-45)
+            stepProgressService.refreshPlanStatus(plan);
         }
         return PlanDto.of(plan, stepsOf(plan.getPlanId()));
     }

@@ -2,7 +2,6 @@ package com.dentalclinic.treatment.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -13,7 +12,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import com.dentalclinic.appointment.repository.AppointmentDetailRepository;
 import com.dentalclinic.notification.entity.Notification;
 import com.dentalclinic.notification.entity.NotificationType;
 import com.dentalclinic.notification.repository.NotificationRepository;
@@ -28,7 +26,7 @@ import com.dentalclinic.treatment.repository.TreatmentStepRepository;
 class ReminderServiceTest {
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 9);
 
-    private AppointmentDetailRepository detailRepository;
+    private StepProgressService stepProgressService;
     private NotificationRepository notificationRepository;
     private ReminderService service;
     private TreatmentStep step;
@@ -36,9 +34,9 @@ class ReminderServiceTest {
     @BeforeEach
     void setUp() {
         TreatmentStepRepository stepRepository = mock(TreatmentStepRepository.class);
-        detailRepository = mock(AppointmentDetailRepository.class);
+        stepProgressService = mock(StepProgressService.class);
         notificationRepository = mock(NotificationRepository.class);
-        service = new ReminderService(stepRepository, detailRepository, notificationRepository);
+        service = new ReminderService(stepRepository, stepProgressService, notificationRepository);
         Patient patient = new Patient();
         patient.setFullName("Trần Bình");
         TreatmentPlan plan = new TreatmentPlan();
@@ -77,8 +75,7 @@ class ReminderServiceTest {
 
     @Test
     void skipsStepThatAlreadyHasAnAppointment() {
-        when(detailRepository.existsByStep_StepIdAndAppointment_StatusInAndAppointment_WorkSchedule_WorkDateGreaterThanEqual(
-                anyInt(), any(), any())).thenReturn(true);
+        when(stepProgressService.hasActiveAppointment(3, TODAY)).thenReturn(true);
 
         assertEquals(0, service.sendReminders(TODAY));
         verify(notificationRepository, never()).save(any());

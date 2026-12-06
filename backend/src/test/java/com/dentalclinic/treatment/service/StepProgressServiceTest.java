@@ -25,6 +25,7 @@ import com.dentalclinic.treatment.repository.TreatmentStepRepository;
 // BR-41, BR-42
 class StepProgressServiceTest {
     private AppointmentDetailRepository detailRepository;
+    private TreatmentStepRepository stepRepository;
     private StepProgressService service;
     private Appointment appointment;
     private TreatmentPlan plan;
@@ -33,10 +34,11 @@ class StepProgressServiceTest {
 
     @BeforeEach
     void setUp() {
-        TreatmentStepRepository stepRepository = mock(TreatmentStepRepository.class);
+        stepRepository = mock(TreatmentStepRepository.class);
         detailRepository = mock(AppointmentDetailRepository.class);
         service = new StepProgressService(stepRepository, detailRepository);
         plan = new TreatmentPlan();
+        plan.setPlanId(1);
         plan.setPatient(patient(5));
         step = new TreatmentStep();
         step.setStepId(3);
@@ -104,6 +106,46 @@ class StepProgressServiceTest {
         service.sync(detail);
 
         assertEquals(StepStatus.da_thuc_hien, step.getStatus());
+    }
+
+    @Test
+    void completesPlanWhenLastPendingStepIsDone() {
+        plan.setPlanId(1);
+        TreatmentStep other = new TreatmentStep();
+        other.setStatus(StepStatus.huy);
+        when(stepRepository.findByTreatmentPlan_PlanIdInOrderByStepOrder(List.of(1))).thenReturn(List.of(step, other));
+        detail.setStatus(DetailStatus.da_thuc_hien);
+
+        service.sync(detail);
+
+        assertEquals(PlanStatus.hoan_thanh, plan.getStatus());
+        // đổi lại thành không làm thì lộ trình mở lại
+        detail.setStatus(DetailStatus.khong_thuc_hien);
+        service.sync(detail);
+        assertEquals(PlanStatus.dang_thuc_hien, plan.getStatus());
+    }
+
+    @Test
+    void keepsPlanOpenWhileAnotherStepIsPending() {
+        plan.setPlanId(1);
+        TreatmentStep other = new TreatmentStep();
+        when(stepRepository.findByTreatmentPlan_PlanIdInOrderByStepOrder(List.of(1))).thenReturn(List.of(step, other));
+        detail.setStatus(DetailStatus.da_thuc_hien);
+
+        service.sync(detail);
+
+        assertEquals(PlanStatus.dang_thuc_hien, plan.getStatus());
+    }
+
+    @Test
+    void doesNotCompletePlanWithOnlyCancelledSteps() {
+        plan.setPlanId(1);
+        step.setStatus(StepStatus.huy);
+        when(stepRepository.findByTreatmentPlan_PlanIdInOrderByStepOrder(List.of(1))).thenReturn(List.of(step));
+
+        service.refreshPlanStatus(plan);
+
+        assertEquals(PlanStatus.dang_thuc_hien, plan.getStatus());
     }
 
     @Test
