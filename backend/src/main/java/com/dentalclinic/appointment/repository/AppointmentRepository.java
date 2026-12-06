@@ -65,6 +65,14 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Intege
             AppointmentStatus status, java.time.LocalDate until,
             com.dentalclinic.schedule.entity.ScheduleStatus scheduleStatus);
 
+    // Mỗi phần tử: [patientId, số lần, ngày khám gần nhất] của các lịch ở trạng thái đã cho
+    @Query("""
+            select l.patient.patientId, count(l), max(l.workSchedule.workDate) from Appointment l
+            where l.patient.patientId in :patientIds and l.status = :status
+            group by l.patient.patientId""")
+    List<Object[]> summarizeByPatient(@Param("patientIds") Collection<Integer> patientIds,
+            @Param("status") AppointmentStatus status);
+
     // Số lượt của một bác sĩ trong một ngày đang ở trạng thái đã cho
     long countByWorkSchedule_Doctor_DoctorIdAndWorkSchedule_WorkDateAndStatus(Integer doctorId,
             java.time.LocalDate date, AppointmentStatus status);
