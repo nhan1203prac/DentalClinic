@@ -90,7 +90,7 @@ export function Odontogram({ marks, previous = {}, selected, onSelect }) {
   )
 }
 
-export function ToothLegend() {
+export function ToothLegend({ showPreviousHint = true }) {
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, fontSize: 13 }}>
       {TOOTH_CONDITIONS.map((c) => (
@@ -99,7 +99,7 @@ export function ToothLegend() {
           {c.label}
         </span>
       ))}
-      <span style={{ color: '#8c8c8c' }}>Màu nhạt, viền đứt: ghi nhận ở lần khám trước</span>
+      {showPreviousHint && <span style={{ color: '#8c8c8c' }}>Màu nhạt, viền đứt: ghi nhận ở lần khám trước</span>}
     </div>
   )
 }

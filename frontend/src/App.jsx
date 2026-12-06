@@ -19,6 +19,7 @@ import { RegisterPage } from './pages/auth/RegisterPage'
 import { ComingSoonPage } from './pages/common/ComingSoonPage'
 import { NotFoundPage } from './pages/common/NotFoundPage'
 import { MySchedulePage } from './pages/schedule/MySchedulePage'
+import { PatientRecordPage } from './pages/record/PatientRecordPage'
 import { DoctorDetailPage } from './pages/public/DoctorDetailPage'
 import { DoctorListPage } from './pages/public/DoctorListPage'
 import { HomePage } from './pages/public/HomePage'
@@ -33,6 +34,7 @@ const APP_PAGES = {
   '/app/lich-lam-viec': MySchedulePage,
   '/app/dat-lich': BookingPage,
   '/app/lich-kham': MyAppointmentsPage,
+  '/app/ho-so': PatientRecordPage,
   '/app/tiep-nhan': CheckInPage,
   '/app/hang-cho': QueuePage,
   '/app/huy-lich': StaffCancelPage,

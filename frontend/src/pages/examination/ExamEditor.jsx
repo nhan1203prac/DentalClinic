@@ -10,6 +10,7 @@ import { byToothNumber, toToothPayload } from '../../utils/teeth'
 import { dropUnperformableRows, stepLabels } from '../../utils/treatment'
 import { shortTime } from '../../utils/week'
 import { PatientCard } from './PatientCard'
+import { PreviousVisits } from './PreviousVisits'
 import { toPayload, toRows } from './detailRows'
 import { ServiceDetails } from './ServiceDetails'
 import { ToothChart } from './ToothChart'
@@ -152,6 +153,8 @@ export function ExamEditor({ initialExam }) {
         // chỉ nối thêm tiền sử, không tải lại cả hồ sơ để không mất nội dung đang gõ
         onHistoryAdded={(history) => setExam((prev) => ({ ...prev, medicalHistories: [...prev.medicalHistories, history] }))}
       />
+
+      <PreviousVisits patientId={exam.patientId} />
 
       <Card title="Nội dung khám">
         <Form form={form} name="exam" layout="vertical" requiredMark={false} disabled={!editable} initialValues={notesOf(initialExam)} onValuesChange={() => setDirty(true)}>
