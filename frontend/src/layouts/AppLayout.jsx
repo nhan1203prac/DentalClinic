@@ -3,6 +3,7 @@ import { Button, Dropdown, Layout, Menu, Space, Tag, Typography } from 'antd'
 import { HomeOutlined, LogoutOutlined, MedicineBoxOutlined, UserOutlined } from '@ant-design/icons'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import { NotificationBell } from '../components/NotificationBell'
 import { menuForRole, ROLE_LABELS } from './appMenu'
 
 export function AppLayout() {
@@ -29,6 +30,7 @@ export function AppLayout() {
       <Layout>
         <Layout.Header style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', padding: '0 16px', background: '#fff' }}>
           <Space>
+            {role === 'benh_nhan' && <NotificationBell />}
             <Tag color="blue">{ROLE_LABELS[role]}</Tag>
             <Dropdown
               menu={{

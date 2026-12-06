@@ -5,6 +5,7 @@ import { freeSlotsReducer, myAppointmentsReducer, myPatientsReducer, reExamSteps
 import doctorAdminReducer from './doctorAdminSlice'
 import doctorsReducer from './doctorsSlice'
 import { affectedReducer, checkInsReducer, queueReducer } from './examinationSlice'
+import notificationReducer from './notificationSlice'
 import scheduleReducer from './scheduleSlice'
 import serviceAdminReducer from './serviceAdminSlice'
 import servicesReducer from './servicesSlice'
@@ -25,6 +26,7 @@ export const store = configureStore({
     reExamSteps: reExamStepsReducer,
     checkIns: checkInsReducer,
     queue: queueReducer,
+    notifications: notificationReducer,
     affected: affectedReducer,
   },
 })
