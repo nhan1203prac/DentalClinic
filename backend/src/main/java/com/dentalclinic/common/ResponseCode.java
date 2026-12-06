@@ -32,6 +32,7 @@ public enum ResponseCode {
     EXAM_RECORD_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy hồ sơ khám"),
     TREATMENT_PLAN_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy lộ trình điều trị"),
     STEP_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy bước điều trị"),
+    NOTIFICATION_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy thông báo"),
     SERVICE_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy dịch vụ"),
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "Phương thức không được hỗ trợ"),
     DATA_CONFLICT(HttpStatus.CONFLICT, "Dữ liệu xung đột với dữ liệu đã có"),
