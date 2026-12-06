@@ -1,7 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit'
 import { setSessionLostHandler } from '../api/client'
 import authReducer, { loggedOut } from './authSlice'
-import { freeSlotsReducer, myAppointmentsReducer, myPatientsReducer } from './bookingSlice'
+import { freeSlotsReducer, myAppointmentsReducer, myPatientsReducer, reExamStepsReducer } from './bookingSlice'
 import doctorAdminReducer from './doctorAdminSlice'
 import doctorsReducer from './doctorsSlice'
 import { affectedReducer, checkInsReducer, queueReducer } from './examinationSlice'
@@ -22,6 +22,7 @@ export const store = configureStore({
     myPatients: myPatientsReducer,
     freeSlots: freeSlotsReducer,
     myAppointments: myAppointmentsReducer,
+    reExamSteps: reExamStepsReducer,
     checkIns: checkInsReducer,
     queue: queueReducer,
     affected: affectedReducer,

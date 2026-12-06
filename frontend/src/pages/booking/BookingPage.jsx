@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Alert, Button, Result, Skeleton, Steps, Typography, message } from 'antd'
 import dayjs from 'dayjs'
 import { useDispatch, useSelector } from 'react-redux'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { bookingApi } from '../../api/bookingApi'
 import { fetchFreeSlots, fetchMyPatients } from '../../store/bookingSlice'
@@ -10,6 +10,7 @@ import { errorMessage } from '../../utils/formErrors'
 import { ConfirmStep } from './ConfirmStep'
 import { DetailStep } from './DetailStep'
 import { PatientStep } from './PatientStep'
+import { ReExamBookingPage } from './ReExamBookingPage'
 import { SlotStep } from './SlotStep'
 
 const STEP_TITLES = ['Người khám', 'Thông tin khám', 'Chọn giờ', 'Xác nhận']
@@ -30,8 +31,15 @@ const emptyDraft = () => ({
 // Lỗi do khung giờ: quay lại bước chọn giờ để chọn lại
 const SLOT_ERRORS = ['SLOT_TAKEN', 'INVALID_SLOT', 'BOOKING_OUT_OF_RANGE', 'PATIENT_TIME_CONFLICT']
 
-// Bệnh nhân đặt lịch khám (BR-20 đến BR-25)
+// Có ?buoc=ID (từ danh sách cần tái khám hoặc từ thông báo) thì đặt lịch tái khám cho bước đó (BR-44)
 export function BookingPage() {
+  const [params] = useSearchParams()
+  const stepId = Number(params.get('buoc'))
+  return stepId ? <ReExamBookingPage key={stepId} stepId={stepId} /> : <NewBookingPage />
+}
+
+// Bệnh nhân đặt lịch khám (BR-20 đến BR-25)
+function NewBookingPage() {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const { items: patients, status, error: loadError } = useSelector((state) => state.myPatients)

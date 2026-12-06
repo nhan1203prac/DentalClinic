@@ -15,3 +15,8 @@ export const freeSlotsReducer = slots.reducer
 const appointments = createListSlice('myAppointments', () => bookingApi.myAppointments())
 export const fetchMyAppointments = appointments.fetchList
 export const myAppointmentsReducer = appointments.reducer
+
+// Bước điều trị đang chờ đặt lịch tái khám (BR-44)
+const reExamSteps = createListSlice('reExamSteps', () => bookingApi.reExamSteps())
+export const fetchReExamSteps = reExamSteps.fetchList
+export const reExamStepsReducer = reExamSteps.reducer

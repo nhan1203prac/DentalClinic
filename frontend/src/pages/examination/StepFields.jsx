@@ -22,8 +22,8 @@ export function StepFields({ prefix, currentStep }) {
       >
         <Input.TextArea autoSize={{ minRows: 1, maxRows: 4 }} placeholder="Ví dụ: lấy tủy răng 36" />
       </Form.Item>
-      <Form.Item name={name('serviceId')} label="Dịch vụ dự kiến (không bắt buộc)">
-        <Select allowClear showSearch optionFilterProp="label" options={options} placeholder="Chọn dịch vụ" />
+      <Form.Item name={name('serviceId')} label="Dịch vụ dự kiến" rules={[{ required: true, message: 'Chưa chọn dịch vụ' }]}>
+        <Select showSearch optionFilterProp="label" options={options} placeholder="Chọn dịch vụ" />
       </Form.Item>
       <Form.Item name={name('plannedDate')} label="Ngày tái khám dự kiến (không bắt buộc)" extra="Không có ngày thì không được nhắc tái khám">
         <DatePicker format="DD/MM/YYYY" disabledDate={isPast} style={{ width: '100%' }} />

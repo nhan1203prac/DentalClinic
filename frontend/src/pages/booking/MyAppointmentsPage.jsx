@@ -8,6 +8,7 @@ import { AppointmentStatusTag } from '../../components/AppointmentStatusTag'
 import { fetchMyAppointments } from '../../store/bookingSlice'
 import { errorMessage } from '../../utils/formErrors'
 import { shortTime } from '../../utils/week'
+import { ReExamSteps } from './ReExamSteps'
 
 // Lịch khám của mọi người khám thuộc tài khoản; tự hủy lịch đang chờ trước giờ hẹn (BR-26)
 export function MyAppointmentsPage() {
@@ -83,6 +84,7 @@ export function MyAppointmentsPage() {
   return (
     <>
       <Typography.Title level={2}>Lịch khám của tôi</Typography.Title>
+      <ReExamSteps />
       {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
       <Table
         rowKey="appointmentId"

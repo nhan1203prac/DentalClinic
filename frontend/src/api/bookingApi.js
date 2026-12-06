@@ -9,4 +9,7 @@ export const bookingApi = {
   myAppointments: () => request({ method: 'GET', url: '/me/lich-hen' }),
   cancel: (id) => request({ method: 'PATCH', url: `/lich-hen/${id}/huy` }),
   book: (data) => request({ method: 'POST', url: '/lich-hen', data }),
+  // BR-44: bước điều trị đang chờ đặt lịch tái khám, và đặt lịch từ một bước
+  reExamSteps: () => request({ method: 'GET', url: '/me/buoc-can-tai-kham' }),
+  bookReExam: (data) => request({ method: 'POST', url: '/lich-hen/tai-kham', data }),
 }
