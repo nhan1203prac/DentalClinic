@@ -85,7 +85,9 @@ export function StaffCancelPage() {
         <>
           {a.doctorName}
           <div>
-            {a.scheduleStatus === 'nghi' ? (
+            {a.cause === 'lo_trinh' ? (
+              <Tag color="orange">Bước đã hủy hoặc lộ trình đã dừng</Tag>
+            ) : a.scheduleStatus === 'nghi' ? (
               <Tag color="red">Nghỉ</Tag>
             ) : (
               <Tag color="orange">Đổi giờ: {shortTime(a.scheduleStartTime)}–{shortTime(a.scheduleEndTime)}</Tag>
@@ -106,9 +108,9 @@ export function StaffCancelPage() {
   return (
     <>
       {modalHolder}
-      <Typography.Title level={2}>Hủy lịch do bác sĩ nghỉ</Typography.Title>
+      <Typography.Title level={2}>Lịch cần hủy</Typography.Title>
       <Typography.Paragraph type="secondary">
-        Lịch chưa khám từ hôm nay thuộc buổi bác sĩ đã nghỉ hoặc nằm ngoài giờ làm mới. Nên gọi báo người khám trước khi hủy.
+        Lịch chưa khám thuộc buổi bác sĩ đã nghỉ hoặc nằm ngoài giờ làm mới, hoặc gắn với bước đã hủy hay lộ trình đã dừng. Nên gọi báo người khám trước khi hủy.
       </Typography.Paragraph>
       <Space wrap style={{ marginBottom: 16 }}>
         <Button danger type="primary" disabled={selected.length === 0} onClick={() => setCancelling(selected)}>

@@ -4,8 +4,8 @@ import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { treatmentApi } from '../../api/treatmentApi'
 import { EntityFormModal } from '../../components/EntityFormModal'
-import { errorMessage } from '../../utils/formErrors'
-import { PLAN_STATUSES, STEP_STATUSES, isPerformable } from '../../utils/treatment'
+import { STEP_STATUSES, isPerformable, planStatusInfo } from '../../utils/treatment'
+import { usePlanManagement } from '../record/usePlanManagement'
 import { StepFields } from './StepFields'
 import { toStepForm, toStepPayload } from './stepForm'
 
@@ -18,31 +18,16 @@ const PLAN_NAME_RULES = [{ required: true, whitespace: true, message: 'Chưa nh�
 export function TreatmentPlans({ patientId, plans, editable, linkedStepIds, onPlanChanged, onPerform }) {
   // { type: 'create' } | { type: 'rename', plan } | { type: 'addStep', plan } | { type: 'editStep', step }
   const [dialog, setDialog] = useState(null)
-  const [busy, setBusy] = useState(false)
   const close = () => setDialog(null)
+  // Dừng lộ trình, hủy và khôi phục bước đi qua API riêng để luôn có cảnh báo lịch hẹn bị ảnh hưởng (BR-46)
+  const manage = usePlanManagement(onPlanChanged)
+  const busy = manage.busy
 
   function apply(plan, successText) {
     onPlanChanged(plan)
     message.success(successText)
     close()
   }
-
-  async function run(call, successText) {
-    setBusy(true)
-    try {
-      apply(await call(), successText)
-    } catch (e) {
-      message.error(errorMessage(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const setPlanStatus = (plan, status) =>
-    run(() => treatmentApi.updatePlan(plan.planId, { planName: plan.planName, status }), status === 'tam_dung' ? 'Đã tạm dừng lộ trình' : 'Đã tiếp tục lộ trình')
-
-  const setStepStatus = (step, status) =>
-    run(() => treatmentApi.updateStep(step.stepId, { ...toStepPayload(toStepForm(step)), status }), status === 'huy' ? 'Đã hủy bước' : 'Đã khôi phục bước')
 
   function stepActions(plan, step) {
     if (!editable || plan.status === 'hoan_thanh' || step.status === 'da_thuc_hien') {
@@ -61,9 +46,9 @@ export function TreatmentPlans({ patientId, plans, editable, linkedStepIds, onPl
     actions.push(<Button key="edit" type="link" size="small" onClick={() => setDialog({ type: 'editStep', step })}>Sửa</Button>)
     actions.push(
       step.status === 'huy' ? (
-        <Button key="restore" type="link" size="small" disabled={busy} onClick={() => setStepStatus(step, 'chua_thuc_hien')}>Khôi phục</Button>
+        <Button key="restore" type="link" size="small" disabled={busy} onClick={() => manage.onRestoreStep(step)}>Khôi phục</Button>
       ) : (
-        <Popconfirm key="cancel" title={`Hủy bước ${step.stepOrder}?`} okText="Hủy bước" cancelText="Không" onConfirm={() => setStepStatus(step, 'huy')}>
+        <Popconfirm key="cancel" title={`Hủy bước ${step.stepOrder}?`} description="Lịch hẹn chưa khám của bước này sẽ được liệt kê để báo và hủy." okText="Hủy bước" cancelText="Không" onConfirm={() => manage.onCancelStep(step)}>
           <Button type="link" size="small" danger disabled={busy}>Hủy bước</Button>
         </Popconfirm>
       ),
@@ -78,11 +63,9 @@ export function TreatmentPlans({ patientId, plans, editable, linkedStepIds, onPl
     return (
       <Space wrap>
         <Button size="small" onClick={() => setDialog({ type: 'rename', plan })}>Đổi tên</Button>
-        {plan.status === 'tam_dung' ? (
-          <Button size="small" disabled={busy} onClick={() => setPlanStatus(plan, 'dang_thuc_hien')}>Tiếp tục</Button>
-        ) : (
-          <Popconfirm title="Tạm dừng lộ trình?" description="Không làm được bước nào cho tới khi tiếp tục." okText="Tạm dừng" cancelText="Không" onConfirm={() => setPlanStatus(plan, 'tam_dung')}>
-            <Button size="small" disabled={busy}>Tạm dừng</Button>
+        {plan.steps.some((s) => s.status === 'chua_thuc_hien') && (
+          <Popconfirm title="Dừng lộ trình?" description="Hủy mọi bước còn chờ; lịch hẹn chưa khám của chúng sẽ được liệt kê để báo và hủy." okText="Dừng lộ trình" cancelText="Không" okButtonProps={{ danger: true }} onConfirm={() => manage.onStop(plan)}>
+            <Button size="small" danger disabled={busy}>Dừng lộ trình</Button>
           </Popconfirm>
         )}
       </Space>
@@ -99,7 +82,7 @@ export function TreatmentPlans({ patientId, plans, editable, linkedStepIds, onPl
           title={
             <Space wrap>
               <span style={{ whiteSpace: 'normal' }}>{plan.planName}</span>
-              <Tag color={PLAN_STATUSES[plan.status]?.color}>{PLAN_STATUSES[plan.status]?.label ?? plan.status}</Tag>
+              <Tag color={planStatusInfo(plan).color}>{planStatusInfo(plan).label}</Tag>
             </Space>
           }
         >
@@ -132,6 +115,8 @@ export function TreatmentPlans({ patientId, plans, editable, linkedStepIds, onPl
         </Card>
       ))}
       {editable && <Button type="dashed" icon={<PlusOutlined />} onClick={() => setDialog({ type: 'create' })}>Tạo lộ trình</Button>}
+
+      {manage.holder}
 
       <EntityFormModal
         open={dialog?.type === 'create'}

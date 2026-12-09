@@ -93,12 +93,12 @@ export function ReExamBookingPage({ stepId }) {
     return <Alert type="error" showIcon message={loadError} />
   }
   if (!step) {
-    // Bước đã có lịch, đã làm xong, đã hủy hoặc lộ trình tạm dừng
+    // Bước đã có lịch, đã làm xong, đã hủy hoặc lộ trình đã dừng
     return (
       <Result
         status="info"
         title="Bước này hiện không cần đặt lịch"
-        subTitle="Có thể bước đã có lịch hẹn, đã thực hiện hoặc lộ trình đang tạm dừng. Hãy xem danh sách cần tái khám."
+        subTitle="Có thể bước đã có lịch hẹn, đã thực hiện, đã hủy hoặc lộ trình đã dừng. Hãy xem danh sách cần tái khám."
         extra={<Link to="/app/lich-kham"><Button type="primary">Về lịch khám của tôi</Button></Link>}
       />
     )

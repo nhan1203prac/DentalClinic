@@ -31,7 +31,7 @@ export const APP_MENU = [
   { path: '/app/tai-khoan', label: 'Thông tin tài khoản', icon: <UserOutlined />, roles: ['benh_nhan'] },
 
   { path: '/app/tiep-nhan', label: 'Tiếp nhận hôm nay', icon: <ContactsOutlined />, roles: ['nhan_vien'] },
-  { path: '/app/huy-lich', label: 'Hủy lịch do bác sĩ nghỉ', icon: <StopOutlined />, roles: ['nhan_vien'] },
+  { path: '/app/huy-lich', label: 'Lịch cần hủy', icon: <StopOutlined />, roles: ['nhan_vien'] },
 
   { path: '/app/hang-cho', label: 'Hàng chờ hôm nay', icon: <UnorderedListOutlined />, roles: ['bac_si'] },
   { path: '/app/lich-lam-viec', label: 'Lịch làm việc', icon: <ScheduleOutlined />, roles: ['bac_si'] },

@@ -1,7 +1,8 @@
 // Khớp enum PlanStatus và StepStatus của backend
 export const PLAN_STATUSES = {
   dang_thuc_hien: { color: 'processing', label: 'Đang thực hiện' },
-  tam_dung: { color: 'warning', label: 'Tạm dừng' },
+  // tam_dung chỉ còn dùng cho lộ trình đã dừng mà chưa làm bước nào (BR-46)
+  tam_dung: { color: 'default', label: 'Đã dừng' },
   hoan_thanh: { color: 'success', label: 'Hoàn thành' },
 }
 
@@ -10,6 +11,9 @@ export const STEP_STATUSES = {
   da_thuc_hien: { color: 'success', label: 'Đã thực hiện' },
   huy: { color: 'error', label: 'Đã hủy' },
 }
+
+// Nhãn và màu của trạng thái lộ trình
+export const planStatusInfo = (plan) => PLAN_STATUSES[plan.status] ?? { color: 'default', label: plan.status }
 
 // BR-41: bước chỉ làm được khi lộ trình đang thực hiện và bước chưa thực hiện
 export const isPerformable = (plan, step) => plan.status === 'dang_thuc_hien' && step.status === 'chua_thuc_hien'

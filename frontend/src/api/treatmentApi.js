@@ -6,4 +6,8 @@ export const treatmentApi = {
   updatePlan: (planId, data) => request({ method: 'PUT', url: `/lo-trinh/${planId}`, data }),
   addStep: (planId, data) => request({ method: 'POST', url: `/lo-trinh/${planId}/buoc`, data }),
   updateStep: (stepId, data) => request({ method: 'PUT', url: `/buoc/${stepId}`, data }),
+  // BR-46: nhân viên và bác sĩ dừng lộ trình (hủy mọi bước còn chờ). Trả { plan, affectedAppointments }
+  stopPlan: (planId) => request({ method: 'POST', url: `/lo-trinh/${planId}/dung` }),
+  // status: huy | chua_thuc_hien (khôi phục). Trả { plan, affectedAppointments }
+  changeStep: (stepId, status) => request({ method: 'PATCH', url: `/buoc/${stepId}/trang-thai`, data: { status } }),
 }

@@ -3,6 +3,7 @@ import dayjs from 'dayjs'
 import { historyLabel } from '../booking/bookingConstants'
 import { PlanList } from './PlanList'
 import { ReadOnlyTeeth } from './ReadOnlyTeeth'
+import { UpcomingList } from './UpcomingList'
 import { VisitList } from './VisitList'
 
 const TAG_COLORS = { di_ung: 'red', benh_nen: 'orange', thuoc_dang_dung: 'gold', can_thiep_rang: 'blue' }
@@ -33,13 +34,15 @@ function Info({ record }) {
 }
 
 // Hồ sơ khám bệnh: các lần khám, sơ đồ răng hiện tại, lộ trình. Dùng cho bệnh nhân và bác sĩ.
-// showInfo=false khi nơi dùng đã có thông tin người khám (màn khám); bookableStepIds + onBook chỉ cho bệnh nhân
-export function RecordView({ record, showInfo = true, bookableStepIds, onBook }) {
+// showInfo=false khi nơi dùng đã có thông tin người khám (màn khám); bookableStepIds + onBook chỉ cho bệnh nhân;
+// manage (usePlanManagement) chỉ cho nhân viên và bác sĩ; onCancelAppointment chỉ cho nhân viên (hủy giúp)
+export function RecordView({ record, showInfo = true, bookableStepIds, onBook, manage, onCancelAppointment }) {
   return (
     <>
       {showInfo && <Info record={record} />}
       <Tabs
         items={[
+          { key: 'upcoming', label: `Lịch hẹn (${record.upcomingAppointments.length})`, children: <UpcomingList appointments={record.upcomingAppointments} onCancel={onCancelAppointment} /> },
           { key: 'visits', label: `Các lần khám (${record.visits.length})`, children: <VisitList visits={record.visits} /> },
           {
             key: 'teeth',
@@ -54,7 +57,7 @@ export function RecordView({ record, showInfo = true, bookableStepIds, onBook })
           {
             key: 'plans',
             label: `Lộ trình (${record.plans.length})`,
-            children: <PlanList plans={record.plans} bookableStepIds={bookableStepIds} onBook={onBook} />,
+            children: <PlanList plans={record.plans} bookableStepIds={bookableStepIds} onBook={onBook} manage={manage} />,
           },
         ]}
       />

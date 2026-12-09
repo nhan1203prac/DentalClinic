@@ -1,10 +1,13 @@
 import { useState } from 'react'
-import { Alert, Button, Drawer, Empty, Input, Skeleton, Table, Typography } from 'antd'
+import { Alert, Button, Drawer, Empty, Input, Skeleton, Table, Typography, message } from 'antd'
 import dayjs from 'dayjs'
 import { patientApi } from '../../api/patientApi'
 import { recordApi } from '../../api/recordApi'
+import { useAuth } from '../../auth/useAuth'
+import { AffectedAppointmentsModal } from '../../components/AffectedAppointmentsModal'
 import { errorMessage } from '../../utils/formErrors'
 import { RecordView } from '../record/RecordView'
+import { usePlanManagement } from '../record/usePlanManagement'
 
 const MIN_KEYWORD = 2
 const PAGE_SIZES = ['5', '10', '20', '50']
@@ -17,8 +20,15 @@ export function PatientSearchPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [hint, setHint] = useState(null)
+  const { user } = useAuth()
   const [viewing, setViewing] = useState(null)
+  const [cancelling, setCancelling] = useState(null)
   const [record, setRecord] = useState({ id: null, data: null, error: null })
+
+  // Lộ trình sau thay đổi thay vào hồ sơ đang mở
+  const manage = usePlanManagement((plan) =>
+    setRecord((prev) => (prev.data ? { ...prev, data: { ...prev.data, plans: prev.data.plans.map((p) => (p.planId === plan.planId ? plan : p)) } } : prev)),
+  )
 
   async function load(next) {
     setLoading(true)
@@ -42,6 +52,19 @@ export function PatientSearchPage() {
     setHint(null)
     load({ keyword: text, page: 1, size: query.size })
   }
+
+  async function reloadRecord(patientId) {
+    try {
+      const data = await recordApi.record(patientId)
+      setRecord((prev) => (prev.id === patientId ? { id: patientId, data, error: null } : prev))
+    } catch (e) {
+      message.error(errorMessage(e))
+    }
+  }
+
+  // Nhân viên hủy giúp lịch khi bệnh nhân gọi điện nhờ; hiện lại hộp xác nhận kèm lời nhắn
+  const askCancel = (appointment) =>
+    setCancelling([{ ...appointment, patientName: viewing.fullName, phone: viewing.phone, cause: 'yeu_cau_benh_nhan' }])
 
   async function view(patient) {
     setViewing(patient)
@@ -121,8 +144,17 @@ export function PatientSearchPage() {
       >
         {record.error && <Alert type="error" showIcon message={record.error} />}
         {!record.error && !record.data && <Skeleton active />}
-        {record.data && <RecordView record={record.data} />}
+        {record.data && (
+          <RecordView record={record.data} manage={manage} onCancelAppointment={user.role === 'nhan_vien' ? askCancel : undefined} />
+        )}
       </Drawer>
+      {manage.holder}
+      <AffectedAppointmentsModal
+        affected={cancelling}
+        title="Hủy lịch theo yêu cầu của bệnh nhân"
+        onClose={() => setCancelling(null)}
+        onCancelled={() => reloadRecord(viewing.patientId)}
+      />
     </>
   )
 }
