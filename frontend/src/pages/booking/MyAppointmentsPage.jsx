@@ -1,24 +1,47 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Popconfirm, Table, Tag, Typography, message } from 'antd'
+import { Alert, Badge, Button, Popconfirm, Segmented, Select, Space, Table, Tabs, Tag, Typography, message } from 'antd'
 import dayjs from 'dayjs'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
 import { bookingApi } from '../../api/bookingApi'
 import { AppointmentStatusTag } from '../../components/AppointmentStatusTag'
-import { fetchMyAppointments } from '../../store/bookingSlice'
+import { fetchMyAppointments, fetchMyPatients, fetchReExamSteps } from '../../store/bookingSlice'
 import { errorMessage } from '../../utils/formErrors'
 import { shortTime } from '../../utils/week'
+import { isUrgent } from '../../utils/treatment'
 import { ReExamSteps } from './ReExamSteps'
 
-// Lịch khám của mọi người khám thuộc tài khoản; tự hủy lịch đang chờ trước giờ hẹn (BR-26)
+const ALL = 'all'
+const UPCOMING_STATUSES = ['da_dat', 'da_den']
+
+const startOf = (a) => `${a.appointmentDate}T${a.appointmentTime}`
+const isUpcoming = (a) => UPCOMING_STATUSES.includes(a.status) && !dayjs(a.appointmentDate).isBefore(dayjs(), 'day')
+
+// Lịch khám và việc cần tái khám của các người khám thuộc tài khoản. Chọn người khám trước,
+// rồi xem lịch hẹn hoặc việc cần tái khám của người đó (BR-26, BR-44)
 export function MyAppointmentsPage() {
   const dispatch = useDispatch()
-  const { items, status, error } = useSelector((state) => state.myAppointments)
+  const { items: appointments, status, error } = useSelector((state) => state.myAppointments)
+  const { items: patients } = useSelector((state) => state.myPatients)
+  const { items: steps, error: stepsError } = useSelector((state) => state.reExamSteps)
+  const [chosen, setChosen] = useState(null)
+  const [tab, setTab] = useState('appointments')
+  const [scope, setScope] = useState('upcoming')
   const [cancelling, setCancelling] = useState(null)
 
   useEffect(() => {
     dispatch(fetchMyAppointments())
+    dispatch(fetchMyPatients())
+    dispatch(fetchReExamSteps())
   }, [dispatch])
+
+  // Mặc định người khám đầu tiên, giống trang Hồ sơ khám bệnh
+  const personId = chosen ?? patients[0]?.patientId ?? ALL
+  const ofPerson = (item) => personId === ALL || item.patientId === personId
+  const myAppointments = appointments.filter(ofPerson)
+  const mySteps = steps.filter(ofPerson)
+  const upcoming = myAppointments.filter(isUpcoming).sort((a, b) => startOf(a).localeCompare(startOf(b)))
+  const shown = scope === 'upcoming' ? upcoming : myAppointments
 
   async function cancel(id) {
     setCancelling(id)
@@ -29,10 +52,19 @@ export function MyAppointmentsPage() {
       message.error(errorMessage(e))
     } finally {
       setCancelling(null)
-      // Tải lại cả khi lỗi: lịch có thể vừa quá giờ hoặc đã đổi trạng thái
+      // Tải lại cả khi lỗi: lịch có thể vừa quá giờ hoặc đã đổi trạng thái; hủy lịch cũng làm bước cần đặt lại
       dispatch(fetchMyAppointments())
+      dispatch(fetchReExamSteps())
     }
   }
+
+  const personOptions = [
+    ...patients.map((p) => {
+      const count = steps.filter((s) => s.patientId === p.patientId).length
+      return { value: p.patientId, label: count > 0 ? `${p.fullName} (${count} việc cần tái khám)` : p.fullName }
+    }),
+    { value: ALL, label: 'Tất cả người khám' },
+  ]
 
   const columns = [
     {
@@ -44,7 +76,7 @@ export function MyAppointmentsPage() {
         </>
       ),
     },
-    { title: 'Người khám', dataIndex: 'patientName' },
+    ...(personId === ALL ? [{ title: 'Người khám', dataIndex: 'patientName' }] : []),
     { title: 'Bác sĩ', dataIndex: 'doctorName', responsive: ['sm'] },
     {
       title: 'Nội dung',
@@ -57,11 +89,7 @@ export function MyAppointmentsPage() {
         </>
       ),
     },
-    {
-      title: 'Trạng thái',
-      dataIndex: 'status',
-      render: (value) => <AppointmentStatusTag status={value} />,
-    },
+    { title: 'Trạng thái', dataIndex: 'status', render: (value) => <AppointmentStatusTag status={value} /> },
     {
       title: '',
       align: 'right',
@@ -84,15 +112,48 @@ export function MyAppointmentsPage() {
   return (
     <>
       <Typography.Title level={2}>Lịch khám của tôi</Typography.Title>
-      <ReExamSteps />
       {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
-      <Table
-        rowKey="appointmentId"
-        columns={columns}
-        dataSource={items}
-        loading={status === 'idle' || status === 'loading'}
-        pagination={{ pageSize: 10, hideOnSinglePage: true }}
-        locale={{ emptyText: <>Bạn chưa có lịch khám nào. <Link to="/app/dat-lich">Đặt lịch ngay</Link></> }}
+      {stepsError && <Alert type="error" showIcon message={stepsError} style={{ marginBottom: 16 }} />}
+      <Space wrap style={{ marginBottom: 8 }}>
+        <Typography.Text>Người khám:</Typography.Text>
+        <Select style={{ minWidth: 280 }} value={personId} onChange={setChosen} options={personOptions} />
+      </Space>
+      <Tabs
+        activeKey={tab}
+        onChange={setTab}
+        items={[
+          {
+            key: 'appointments',
+            label: `Lịch hẹn (${upcoming.length} sắp tới)`,
+            children: (
+              <>
+                <Segmented
+                  style={{ marginBottom: 12 }}
+                  value={scope}
+                  onChange={setScope}
+                  options={[{ value: 'upcoming', label: 'Sắp tới' }, { value: 'all', label: 'Tất cả' }]}
+                />
+                <Table
+                  rowKey="appointmentId"
+                  columns={columns}
+                  dataSource={shown}
+                  loading={status === 'idle' || status === 'loading'}
+                  pagination={{ pageSize: 10, hideOnSinglePage: true }}
+                  locale={{ emptyText: <>{scope === 'upcoming' ? 'Không có lịch hẹn sắp tới.' : 'Chưa có lịch khám nào.'} <Link to="/app/dat-lich">Đặt lịch ngay</Link></> }}
+                />
+              </>
+            ),
+          },
+          {
+            key: 'reexam',
+            label: (
+              <Badge dot={mySteps.some(isUrgent)} offset={[6, 0]}>
+                Cần tái khám ({mySteps.length})
+              </Badge>
+            ),
+            children: <ReExamSteps steps={mySteps} showPatient={personId === ALL} />,
+          },
+        ]}
       />
     </>
   )

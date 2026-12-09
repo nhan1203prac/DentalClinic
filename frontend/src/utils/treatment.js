@@ -1,3 +1,5 @@
+import dayjs from 'dayjs'
+
 // Khớp enum PlanStatus và StepStatus của backend
 export const PLAN_STATUSES = {
   dang_thuc_hien: { color: 'processing', label: 'Đang thực hiện' },
@@ -27,3 +29,19 @@ export function dropUnperformableRows(rows, plan) {
   const blocked = new Set(plan.steps.filter((s) => !isPerformable(plan, s)).map((s) => s.stepId))
   return rows.filter((r) => r.detailId || !blocked.has(r.stepId))
 }
+
+// Lộ trình đang thực hiện đứng trước, mới nhất trước; đã hoàn thành hoặc đã dừng gom riêng
+export function splitPlans(plans) {
+  const newestFirst = (a, b) => b.planId - a.planId
+  return {
+    current: plans.filter((p) => p.status === 'dang_thuc_hien').sort(newestFirst),
+    finished: plans.filter((p) => p.status !== 'dang_thuc_hien').sort(newestFirst),
+  }
+}
+
+// Bước chờ làm đầu tiên của lộ trình, để biết đang tới đâu
+export const nextStep = (plan) => plan.steps.find((s) => s.status === 'chua_thuc_hien')
+
+// Bước cần chú ý: đã quá hạn hoặc còn không quá 3 ngày tới ngày dự kiến
+export const isUrgent = (step) =>
+  Boolean(step.plannedDate) && dayjs(step.plannedDate).startOf('day').diff(dayjs().startOf('day'), 'day') <= 3

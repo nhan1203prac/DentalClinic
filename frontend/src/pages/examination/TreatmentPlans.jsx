@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Button, Card, Empty, Form, Input, List, Popconfirm, Space, Tag, Typography, message } from 'antd'
+import { Button, Card, Collapse, Empty, Form, Input, List, Popconfirm, Space, Tag, Typography, message } from 'antd'
 import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { treatmentApi } from '../../api/treatmentApi'
 import { EntityFormModal } from '../../components/EntityFormModal'
-import { STEP_STATUSES, isPerformable, planStatusInfo } from '../../utils/treatment'
+import { STEP_STATUSES, isPerformable, nextStep, planStatusInfo, splitPlans } from '../../utils/treatment'
 import { usePlanManagement } from '../record/usePlanManagement'
 import { StepFields } from './StepFields'
 import { toStepForm, toStepPayload } from './stepForm'
@@ -72,48 +72,69 @@ export function TreatmentPlans({ patientId, plans, editable, linkedStepIds, onPl
     )
   }
 
+  const { current, finished } = splitPlans(plans)
+
+  function renderPlan(plan) {
+    const next = nextStep(plan)
+    return (
+      <Card
+        key={plan.planId}
+        type="inner"
+        title={
+          <Space wrap>
+            <span style={{ whiteSpace: 'normal' }}>{plan.planName}</span>
+            <Tag color={planStatusInfo(plan).color}>{planStatusInfo(plan).label}</Tag>
+          </Space>
+        }
+      >
+        <Space wrap style={{ width: '100%', justifyContent: 'space-between' }}>
+          <Typography.Text type="secondary">{plan.doctorName} lập ngày {formatDate(plan.startDate)}</Typography.Text>
+          {planActions(plan)}
+        </Space>
+        {plan.status === 'dang_thuc_hien' && next && (
+          <Typography.Paragraph style={{ margin: '8px 0 0' }}>
+            <Tag color="blue">Kế tiếp</Tag>
+            Bước {next.stepOrder}. {next.content}
+            {next.plannedDate ? ` · dự kiến ${formatDate(next.plannedDate)}` : ''}
+          </Typography.Paragraph>
+        )}
+        <List
+          dataSource={plan.steps}
+          rowKey="stepId"
+          renderItem={(step) => (
+            <List.Item style={{ flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ flex: '1 1 260px' }}>
+                <Typography.Text strong delete={step.status === 'huy'}>Bước {step.stepOrder}. {step.content}</Typography.Text>
+                <div>
+                  <Tag color={STEP_STATUSES[step.status]?.color}>{STEP_STATUSES[step.status]?.label ?? step.status}</Tag>
+                  <Typography.Text type="secondary">
+                    {step.serviceName ?? 'Chưa chọn dịch vụ'}
+                    {step.plannedDate ? ` · dự kiến ${formatDate(step.plannedDate)}` : ''}
+                  </Typography.Text>
+                </div>
+              </div>
+              <Space wrap>{stepActions(plan, step)}</Space>
+            </List.Item>
+          )}
+        />
+        {editable && plan.status !== 'hoan_thanh' && (
+          <Button icon={<PlusOutlined />} onClick={() => setDialog({ type: 'addStep', plan })}>Thêm bước</Button>
+        )}
+      </Card>
+    )
+  }
+
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
       {plans.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có lộ trình điều trị" />}
-      {plans.map((plan) => (
-        <Card
-          key={plan.planId}
-          type="inner"
-          title={
-            <Space wrap>
-              <span style={{ whiteSpace: 'normal' }}>{plan.planName}</span>
-              <Tag color={planStatusInfo(plan).color}>{planStatusInfo(plan).label}</Tag>
-            </Space>
-          }
-        >
-          <Space wrap style={{ width: '100%', justifyContent: 'space-between' }}>
-            <Typography.Text type="secondary">{plan.doctorName} lập ngày {formatDate(plan.startDate)}</Typography.Text>
-            {planActions(plan)}
-          </Space>
-          <List
-            dataSource={plan.steps}
-            rowKey="stepId"
-            renderItem={(step) => (
-              <List.Item style={{ flexWrap: 'wrap', gap: 8 }}>
-                <div style={{ flex: '1 1 260px' }}>
-                  <Typography.Text strong delete={step.status === 'huy'}>Bước {step.stepOrder}. {step.content}</Typography.Text>
-                  <div>
-                    <Tag color={STEP_STATUSES[step.status]?.color}>{STEP_STATUSES[step.status]?.label ?? step.status}</Tag>
-                    <Typography.Text type="secondary">
-                      {step.serviceName ?? 'Chưa chọn dịch vụ'}
-                      {step.plannedDate ? ` · dự kiến ${formatDate(step.plannedDate)}` : ''}
-                    </Typography.Text>
-                  </div>
-                </div>
-                <Space wrap>{stepActions(plan, step)}</Space>
-              </List.Item>
-            )}
-          />
-          {editable && plan.status !== 'hoan_thanh' && (
-            <Button icon={<PlusOutlined />} onClick={() => setDialog({ type: 'addStep', plan })}>Thêm bước</Button>
-          )}
-        </Card>
-      ))}
+      {current.length === 0 && plans.length > 0 && <Typography.Text type="secondary">Không có lộ trình đang thực hiện.</Typography.Text>}
+      {current.map(renderPlan)}
+      {finished.length > 0 && (
+        <Collapse
+          size="small"
+          items={[{ key: 'finished', label: `Lộ trình đã hoàn thành hoặc đã dừng (${finished.length})`, children: <Space direction="vertical" size="middle" style={{ width: '100%' }}>{finished.map(renderPlan)}</Space> }]}
+        />
+      )}
       {editable && <Button type="dashed" icon={<PlusOutlined />} onClick={() => setDialog({ type: 'create' })}>Tạo lộ trình</Button>}
 
       {manage.holder}
