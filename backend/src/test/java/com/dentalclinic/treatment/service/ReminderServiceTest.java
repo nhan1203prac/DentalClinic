@@ -12,6 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import com.dentalclinic.notification.entity.Notification;
 import com.dentalclinic.notification.entity.NotificationType;
 import com.dentalclinic.notification.repository.NotificationRepository;
@@ -36,7 +37,8 @@ class ReminderServiceTest {
         TreatmentStepRepository stepRepository = mock(TreatmentStepRepository.class);
         stepProgressService = mock(StepProgressService.class);
         notificationRepository = mock(NotificationRepository.class);
-        service = new ReminderService(stepRepository, stepProgressService, notificationRepository);
+        service = new ReminderService(stepRepository, stepProgressService, notificationRepository,
+                mock(ApplicationEventPublisher.class));
         Patient patient = new Patient();
         patient.setFullName("Trần Bình");
         TreatmentPlan plan = new TreatmentPlan();

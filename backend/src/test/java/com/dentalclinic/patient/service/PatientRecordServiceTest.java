@@ -18,6 +18,7 @@ import com.dentalclinic.appointment.entity.Appointment;
 import com.dentalclinic.appointment.entity.AppointmentStatus;
 import com.dentalclinic.appointment.entity.AppointmentType;
 import com.dentalclinic.appointment.repository.AppointmentDetailRepository;
+import com.dentalclinic.appointment.repository.AppointmentRepository;
 import com.dentalclinic.common.AppException;
 import com.dentalclinic.common.ResponseCode;
 import com.dentalclinic.examination.entity.ExamRecord;
@@ -45,7 +46,8 @@ class PatientRecordServiceTest {
         examRecordRepository = mock(ExamRecordRepository.class);
         toothRecordRepository = mock(ToothRecordRepository.class);
         service = new PatientRecordService(patientRepository, mock(MedicalHistoryRepository.class), examRecordRepository,
-                toothRecordRepository, mock(AppointmentDetailRepository.class), mock(TreatmentPlanService.class));
+                toothRecordRepository, mock(AppointmentDetailRepository.class), mock(TreatmentPlanService.class),
+                mock(AppointmentRepository.class), java.time.Clock.systemDefaultZone());
 
         Account owner = new Account();
         owner.setAccountId(10);

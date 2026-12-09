@@ -17,7 +17,6 @@ import com.dentalclinic.treatment.dto.PlanCreateRequest;
 import com.dentalclinic.treatment.dto.PlanDto;
 import com.dentalclinic.treatment.dto.PlanUpdateRequest;
 import com.dentalclinic.treatment.dto.StepRequest;
-import com.dentalclinic.treatment.dto.StepUpdateRequest;
 import com.dentalclinic.treatment.service.TreatmentPlanService;
 
 @RestController
@@ -47,7 +46,7 @@ public class TreatmentPlanController {
     }
 
     @PutMapping("/buoc/{id}")
-    public ApiResponse<PlanDto> updateStep(@PathVariable Integer id, @Valid @RequestBody StepUpdateRequest request,
+    public ApiResponse<PlanDto> updateStep(@PathVariable Integer id, @Valid @RequestBody StepRequest request,
             @AuthenticationPrincipal UserPrincipal user) {
         return ApiResponse.success(treatmentPlanService.updateStep(id, request, user));
     }

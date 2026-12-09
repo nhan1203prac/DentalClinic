@@ -17,6 +17,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import com.dentalclinic.notification.service.BookingNotifier;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import com.dentalclinic.patient.entity.Patient;
@@ -70,7 +71,7 @@ class BookingServiceTest {
                 clock);
         service = new BookingService(workScheduleRepository, appointmentRepository, mock(AppointmentDetailRepository.class),
                 patientRepository, mock(MedicalHistoryRepository.class), dentalServiceRepository,
-                mock(AccountRepository.class), slotService, clinic, clock);
+                mock(AccountRepository.class), slotService, clinic, clock, mock(BookingNotifier.class));
 
         when(appointmentRepository.findBookedTimes(anyInt(), any())).thenReturn(List.of());
         when(appointmentRepository.countActiveAt(anyInt(), any(), any(), any())).thenReturn(0L);

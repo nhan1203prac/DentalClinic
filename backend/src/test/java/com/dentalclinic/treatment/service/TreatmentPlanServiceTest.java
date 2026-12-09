@@ -2,7 +2,10 @@ package com.dentalclinic.treatment.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -10,12 +13,16 @@ import static org.mockito.Mockito.when;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import com.dentalclinic.account.entity.Account;
 import com.dentalclinic.account.entity.Doctor;
+import com.dentalclinic.appointment.entity.Appointment;
+import com.dentalclinic.schedule.entity.WorkSchedule;
 import com.dentalclinic.account.repository.DoctorRepository;
 import com.dentalclinic.appointment.entity.AppointmentStatus;
 import com.dentalclinic.appointment.repository.AppointmentRepository;
@@ -28,7 +35,6 @@ import com.dentalclinic.security.UserPrincipal;
 import com.dentalclinic.treatment.dto.PlanCreateRequest;
 import com.dentalclinic.treatment.dto.PlanUpdateRequest;
 import com.dentalclinic.treatment.dto.StepRequest;
-import com.dentalclinic.treatment.dto.StepUpdateRequest;
 import com.dentalclinic.treatment.entity.PlanStatus;
 import com.dentalclinic.treatment.entity.StepStatus;
 import com.dentalclinic.treatment.entity.TreatmentPlan;
@@ -44,6 +50,7 @@ class TreatmentPlanServiceTest {
 
     private TreatmentStepRepository stepRepository;
     private StepProgressService stepProgressService;
+    private AppointmentRepository appointmentRepository;
     private TreatmentPlanService service;
     private TreatmentPlan plan;
     private TreatmentStep step;
@@ -52,7 +59,7 @@ class TreatmentPlanServiceTest {
     void setUp() {
         TreatmentPlanRepository planRepository = mock(TreatmentPlanRepository.class);
         stepRepository = mock(TreatmentStepRepository.class);
-        AppointmentRepository appointmentRepository = mock(AppointmentRepository.class);
+        appointmentRepository = mock(AppointmentRepository.class);
         DoctorRepository doctorRepository = mock(DoctorRepository.class);
         stepProgressService = mock(StepProgressService.class);
         service = new TreatmentPlanService(planRepository, stepRepository, appointmentRepository,
@@ -91,12 +98,30 @@ class TreatmentPlanServiceTest {
         return request;
     }
 
-    private static StepUpdateRequest stepUpdate(StepStatus status, LocalDate date) {
-        StepUpdateRequest request = new StepUpdateRequest();
-        request.setContent("mới");
-        request.setPlannedDate(date);
-        request.setStatus(status);
-        return request;
+    private static StepRequest stepUpdate(LocalDate date) {
+        return stepRequest("mới", date);
+    }
+
+    // Lịch hẹn gắn với bước, đủ dữ liệu để dựng AffectedBookingDto
+    private static Appointment linkedAppointment() {
+        Account account = new Account();
+        account.setPhone("0900000001");
+        Patient patient = new Patient();
+        patient.setPatientId(5);
+        patient.setFullName("Trần Bình");
+        patient.setAccount(account);
+        Doctor doctor = new Doctor();
+        doctor.setDoctorId(1);
+        doctor.setFullName("Lê An");
+        WorkSchedule schedule = new WorkSchedule();
+        schedule.setDoctor(doctor);
+        schedule.setWorkDate(TODAY.plusDays(2));
+        Appointment appointment = new Appointment();
+        appointment.setAppointmentId(40);
+        appointment.setPatient(patient);
+        appointment.setWorkSchedule(schedule);
+        appointment.setAppointmentTime(LocalTime.of(9, 0));
+        return appointment;
     }
 
     private static ResponseCode codeOf(Runnable action) {
@@ -126,35 +151,31 @@ class TreatmentPlanServiceTest {
         assertEquals(ResponseCode.PATIENT_NOT_FOUND, codeOf(() -> service.create(request, other)));
         assertEquals(ResponseCode.TREATMENT_PLAN_NOT_FOUND,
                 codeOf(() -> service.addStep(1, stepRequest("a", null), other)));
-        assertEquals(ResponseCode.STEP_NOT_FOUND, codeOf(() -> service.updateStep(3, stepUpdate(null, null), other)));
+        assertEquals(ResponseCode.STEP_NOT_FOUND, codeOf(() -> service.updateStep(3, stepUpdate(null), other)));
         // bác sĩ đang khám sửa được dù không phải người lập
         assertEquals(3, service.addStep(1, stepRequest("a", null), DOCTOR).getSteps().get(1).getStepOrder());
     }
 
     @Test
-    void rejectsPastDateAndManualCompletion() {
+    void rejectsPastDate() {
         assertEquals(ResponseCode.BAD_REQUEST,
                 codeOf(() -> service.addStep(1, stepRequest("a", TODAY.minusDays(1)), DOCTOR)));
         assertEquals(ResponseCode.BAD_REQUEST,
-                codeOf(() -> service.updateStep(3, stepUpdate(StepStatus.da_thuc_hien, null), DOCTOR)));
-        PlanUpdateRequest update = new PlanUpdateRequest();
-        update.setPlanName("x");
-        update.setStatus(PlanStatus.hoan_thanh);
-        assertEquals(ResponseCode.BAD_REQUEST, codeOf(() -> service.update(1, update, DOCTOR)));
+                codeOf(() -> service.updateStep(3, stepUpdate(TODAY.minusDays(1)), DOCTOR)));
     }
 
     @Test
     void keepsOldPastDateAndLocksDoneStepAndCompletedPlan() {
         step.setPlannedDate(TODAY.minusDays(5));
-        service.updateStep(3, stepUpdate(StepStatus.huy, TODAY.minusDays(5)), DOCTOR);
-        assertEquals(StepStatus.huy, step.getStatus());
+        service.updateStep(3, stepUpdate(TODAY.minusDays(5)), DOCTOR);
+        assertEquals("mới", step.getContent());
 
         step.setStatus(StepStatus.da_thuc_hien);
         assertEquals(ResponseCode.STEP_NOT_AVAILABLE,
-                codeOf(() -> service.updateStep(3, stepUpdate(null, null), DOCTOR)));
+                codeOf(() -> service.updateStep(3, stepUpdate(null), DOCTOR)));
         plan.setStatus(PlanStatus.hoan_thanh);
         assertEquals(ResponseCode.PLAN_NOT_EDITABLE,
-                codeOf(() -> service.updateStep(3, stepUpdate(null, null), DOCTOR)));
+                codeOf(() -> service.updateStep(3, stepUpdate(null), DOCTOR)));
         verify(stepRepository, never()).save(any());
     }
 
@@ -168,9 +189,74 @@ class TreatmentPlanServiceTest {
     }
 
     @Test
-    void cancellingStepRefreshesPlanStatus() {
-        service.updateStep(3, stepUpdate(StepStatus.huy, null), DOCTOR);
+    void stoppingCancelsPendingStepsAndMarksPlanStoppedWhenNothingWasDone() {
+        when(appointmentRepository.findLinkedToSteps(eq(List.of(3)), any(), eq(TODAY))).thenReturn(List.of(linkedAppointment()));
 
+        var change = service.stopPlan(1);
+
+        assertEquals(StepStatus.huy, step.getStatus());
+        assertEquals(PlanStatus.tam_dung, plan.getStatus());
+        assertEquals(1, change.getAffectedAppointments().size());
+        assertEquals("lo_trinh", change.getAffectedAppointments().get(0).getCause());
+        assertEquals("0900000001", change.getAffectedAppointments().get(0).getPhone());
+    }
+
+    @Test
+    void stoppingKeepsPlanCompletedWhenStepsWereDone() {
+        doAnswer(i -> {
+            plan.setStatus(PlanStatus.hoan_thanh);
+            return null;
+        }).when(stepProgressService).refreshPlanStatus(plan);
+
+        service.stopPlan(1);
+
+        assertEquals(PlanStatus.hoan_thanh, plan.getStatus());
+    }
+
+    @Test
+    void completedPlanCannotBeChangedByStatusApi() {
+        plan.setStatus(PlanStatus.hoan_thanh);
+
+        assertEquals(ResponseCode.PLAN_NOT_EDITABLE, codeOf(() -> service.stopPlan(1)));
+        assertEquals(ResponseCode.PLAN_NOT_EDITABLE, codeOf(() -> service.changeStep(3, StepStatus.huy)));
+    }
+
+    @Test
+    void restoringStepOfCompletedPlanReopensIt() {
+        plan.setStatus(PlanStatus.hoan_thanh);
+        step.setStatus(StepStatus.huy);
+        doAnswer(i -> {
+            plan.setStatus(PlanStatus.dang_thuc_hien);
+            return null;
+        }).when(stepProgressService).refreshPlanStatus(plan);
+
+        service.changeStep(3, StepStatus.chua_thuc_hien);
+
+        assertEquals(StepStatus.chua_thuc_hien, step.getStatus());
+        assertEquals(PlanStatus.dang_thuc_hien, plan.getStatus());
+    }
+
+    @Test
+    void cancellingStepListsItsAppointmentsAndRefreshesPlan() {
+        when(appointmentRepository.findLinkedToSteps(eq(List.of(3)), any(), eq(TODAY))).thenReturn(List.of(linkedAppointment()));
+
+        var change = service.changeStep(3, StepStatus.huy);
+
+        assertEquals(StepStatus.huy, step.getStatus());
+        assertEquals(1, change.getAffectedAppointments().size());
         verify(stepProgressService).refreshPlanStatus(plan);
+    }
+
+    @Test
+    void restoringStepHasNoAffectedAppointmentsAndDoneStepIsLocked() {
+        step.setStatus(StepStatus.huy);
+        var change = service.changeStep(3, StepStatus.chua_thuc_hien);
+
+        assertEquals(StepStatus.chua_thuc_hien, step.getStatus());
+        assertTrue(change.getAffectedAppointments().isEmpty());
+
+        step.setStatus(StepStatus.da_thuc_hien);
+        assertEquals(ResponseCode.STEP_NOT_AVAILABLE, codeOf(() -> service.changeStep(3, StepStatus.huy)));
+        assertEquals(ResponseCode.BAD_REQUEST, codeOf(() -> service.changeStep(3, StepStatus.da_thuc_hien)));
     }
 }

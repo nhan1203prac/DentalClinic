@@ -64,17 +64,23 @@ public class StepProgressService {
                         stepId, HOLDING, today);
     }
 
-    // BR-45: không còn bước chờ làm và đã làm ít nhất một bước thì lộ trình hoàn thành; có bước chờ trở lại thì mở lại
+    // BR-45: không còn bước chờ làm và đã làm ít nhất một bước thì lộ trình hoàn thành; có bước chờ trở lại thì mở lại.
+    // Hủy hết mà chưa làm bước nào thì coi như đã dừng: tạm dừng và không còn bước chờ
     public void refreshPlanStatus(TreatmentPlan plan) {
         List<TreatmentStep> steps = stepRepository.findByTreatmentPlan_PlanIdInOrderByStepOrder(List.of(plan.getPlanId()));
         boolean pending = steps.stream().anyMatch(s -> s.getStatus() == StepStatus.chua_thuc_hien);
         boolean done = steps.stream().anyMatch(s -> s.getStatus() == StepStatus.da_thuc_hien);
-        if (plan.getStatus() == PlanStatus.hoan_thanh) {
+        if (plan.getStatus() == PlanStatus.hoan_thanh || plan.getStatus() == PlanStatus.tam_dung) {
+            // lộ trình đã hoàn thành hoặc đã dừng mở lại khi có bước chờ trở lại (khôi phục hoặc thêm bước)
             if (pending) {
                 plan.setStatus(PlanStatus.dang_thuc_hien);
+            } else if (done && plan.getStatus() == PlanStatus.tam_dung) {
+                plan.setStatus(PlanStatus.hoan_thanh);
             }
         } else if (!pending && done) {
             plan.setStatus(PlanStatus.hoan_thanh);
+        } else if (!pending && plan.getStatus() == PlanStatus.dang_thuc_hien) {
+            plan.setStatus(PlanStatus.tam_dung);
         }
     }
 

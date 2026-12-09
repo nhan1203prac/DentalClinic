@@ -73,6 +73,24 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Intege
     List<Object[]> summarizeByPatient(@Param("patientIds") Collection<Integer> patientIds,
             @Param("status") AppointmentStatus status);
 
+    // Lịch chưa khám từ một ngày trở đi có dòng dịch vụ gắn với một trong các bước đã cho
+    @Query("""
+            select distinct l from Appointment l join fetch l.patient p join fetch p.account
+              join fetch l.workSchedule s join fetch s.doctor
+            where l.status in :statuses and s.workDate >= :fromDate
+              and exists (select 1 from AppointmentDetail d where d.appointment = l and d.step.stepId in :stepIds)
+            order by s.workDate, l.appointmentTime""")
+    List<Appointment> findLinkedToSteps(@Param("stepIds") Collection<Integer> stepIds,
+            @Param("statuses") Collection<AppointmentStatus> statuses, @Param("fromDate") java.time.LocalDate fromDate);
+
+    // Lịch chưa khám của một người khám từ một ngày trở đi, sớm nhất trước
+    @Query("""
+            select l from Appointment l join fetch l.workSchedule s join fetch s.doctor
+            where l.patient.patientId = :patientId and l.status in :statuses and s.workDate >= :fromDate
+            order by s.workDate, l.appointmentTime""")
+    List<Appointment> findUpcomingByPatient(@Param("patientId") Integer patientId,
+            @Param("statuses") Collection<AppointmentStatus> statuses, @Param("fromDate") java.time.LocalDate fromDate);
+
     // Số lượt của một bác sĩ trong một ngày đang ở trạng thái đã cho
     long countByWorkSchedule_Doctor_DoctorIdAndWorkSchedule_WorkDateAndStatus(Integer doctorId,
             java.time.LocalDate date, AppointmentStatus status);

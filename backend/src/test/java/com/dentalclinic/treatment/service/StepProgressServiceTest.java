@@ -126,6 +126,17 @@ class StepProgressServiceTest {
     }
 
     @Test
+    void restoringStepReopensStoppedPlan() {
+        plan.setStatus(PlanStatus.tam_dung);
+        step.setStatus(StepStatus.chua_thuc_hien);
+        when(stepRepository.findByTreatmentPlan_PlanIdInOrderByStepOrder(List.of(1))).thenReturn(List.of(step));
+
+        service.refreshPlanStatus(plan);
+
+        assertEquals(PlanStatus.dang_thuc_hien, plan.getStatus());
+    }
+
+    @Test
     void keepsPlanOpenWhileAnotherStepIsPending() {
         plan.setPlanId(1);
         TreatmentStep other = new TreatmentStep();
@@ -138,14 +149,14 @@ class StepProgressServiceTest {
     }
 
     @Test
-    void doesNotCompletePlanWithOnlyCancelledSteps() {
+    void planWithOnlyCancelledStepsIsStoppedNotCompleted() {
         plan.setPlanId(1);
         step.setStatus(StepStatus.huy);
         when(stepRepository.findByTreatmentPlan_PlanIdInOrderByStepOrder(List.of(1))).thenReturn(List.of(step));
 
         service.refreshPlanStatus(plan);
 
-        assertEquals(PlanStatus.dang_thuc_hien, plan.getStatus());
+        assertEquals(PlanStatus.tam_dung, plan.getStatus());
     }
 
     @Test

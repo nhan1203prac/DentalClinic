@@ -35,6 +35,7 @@ import com.dentalclinic.security.UserPrincipal;
 import com.dentalclinic.account.entity.Account;
 import com.dentalclinic.account.entity.EmploymentStatus;
 import com.dentalclinic.account.repository.AccountRepository;
+import com.dentalclinic.notification.service.BookingNotifier;
 
 @Service
 @RequiredArgsConstructor
@@ -49,6 +50,7 @@ public class BookingService {
     private final SlotService slotService;
     private final ClinicProperties clinic;
     private final Clock clock;
+    private final BookingNotifier bookingNotifier;
 
     // Người khám của tài khoản đang đăng nhập, kèm tiền sử
     @Transactional(readOnly = true)
@@ -103,7 +105,9 @@ public class BookingService {
             detail.setDentalService(service);
             appointmentDetailRepository.save(detail);
         }
-        return AppointmentDto.from(appointment, services.stream().map(DentalService::getServiceName).toList(), true);
+        List<String> serviceNames = services.stream().map(DentalService::getServiceName).toList();
+        bookingNotifier.bookingConfirmed(appointment, serviceNames);
+        return AppointmentDto.from(appointment, serviceNames, true);
     }
 
     // flush ngay để UQ_LICH_HEN_lich_gio báo lỗi tại đây (BR-21)

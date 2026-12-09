@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,7 @@ import com.dentalclinic.catalog.entity.DentalService;
 import com.dentalclinic.catalog.entity.ServiceStatus;
 import com.dentalclinic.common.AppException;
 import com.dentalclinic.common.ResponseCode;
+import com.dentalclinic.notification.service.BookingNotifier;
 import com.dentalclinic.patient.entity.Patient;
 import com.dentalclinic.schedule.entity.WorkSchedule;
 import com.dentalclinic.schedule.repository.WorkScheduleRepository;
@@ -50,6 +52,7 @@ class ReExamServiceTest {
 
     private StepProgressService stepProgressService;
     private BookingService bookingService;
+    private BookingNotifier bookingNotifier;
     private AppointmentRepository appointmentRepository;
     private AppointmentDetailRepository detailRepository;
     private ReExamService service;
@@ -64,8 +67,10 @@ class ReExamServiceTest {
         appointmentRepository = mock(AppointmentRepository.class);
         detailRepository = mock(AppointmentDetailRepository.class);
         bookingService = mock(BookingService.class);
+        bookingNotifier = mock(BookingNotifier.class);
         service = new ReExamService(stepRepository, stepProgressService, workScheduleRepository, appointmentRepository,
-                detailRepository, bookingService, Clock.fixed(TODAY.atTime(9, 0).atZone(ZONE).toInstant(), ZONE));
+                detailRepository, bookingService, Clock.fixed(TODAY.atTime(9, 0).atZone(ZONE).toInstant(), ZONE),
+                bookingNotifier);
 
         Account account = new Account();
         account.setAccountId(10);
@@ -126,6 +131,7 @@ class ReExamServiceTest {
         assertEquals(step, detail.getValue().getStep());
         assertEquals(DetailStatus.dang_ky, detail.getValue().getStatus());
         assertEquals("Trám răng", detail.getValue().getDentalService().getServiceName());
+        verify(bookingNotifier).bookingConfirmed(appointment.getValue(), List.of("Trám răng"));
     }
 
     @Test

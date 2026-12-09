@@ -21,11 +21,12 @@ import com.dentalclinic.common.AppException;
 import com.dentalclinic.common.ResponseCode;
 import com.dentalclinic.patient.repository.PatientRepository;
 import com.dentalclinic.security.UserPrincipal;
+import com.dentalclinic.appointment.dto.AffectedBookingDto;
+import com.dentalclinic.treatment.dto.PlanChangeDto;
 import com.dentalclinic.treatment.dto.PlanCreateRequest;
 import com.dentalclinic.treatment.dto.PlanDto;
 import com.dentalclinic.treatment.dto.PlanUpdateRequest;
 import com.dentalclinic.treatment.dto.StepRequest;
-import com.dentalclinic.treatment.dto.StepUpdateRequest;
 import com.dentalclinic.treatment.entity.PlanStatus;
 import com.dentalclinic.treatment.entity.StepStatus;
 import com.dentalclinic.treatment.entity.TreatmentPlan;
@@ -38,6 +39,10 @@ import com.dentalclinic.treatment.repository.TreatmentStepRepository;
 @Service
 @RequiredArgsConstructor
 public class TreatmentPlanService {
+    // Lịch chưa khám: đã đặt hoặc đã đến
+    private static final List<AppointmentStatus> AFFECTED_STATUSES =
+            List.of(AppointmentStatus.da_dat, AppointmentStatus.da_den);
+
     private final TreatmentPlanRepository planRepository;
     private final TreatmentStepRepository stepRepository;
     private final AppointmentRepository appointmentRepository;
@@ -85,14 +90,7 @@ public class TreatmentPlanService {
     public PlanDto update(Integer planId, PlanUpdateRequest request, UserPrincipal user) {
         TreatmentPlan plan = findPlan(planId, user);
         checkEditable(plan);
-        // "hoàn thành" do hệ thống đặt khi bước cuối xong (BR-45), bác sĩ chỉ tạm dừng hoặc tiếp tục
-        if (request.getStatus() == PlanStatus.hoan_thanh) {
-            throw new AppException(ResponseCode.BAD_REQUEST, "Chỉ chuyển được giữa tạm dừng và đang thực hiện");
-        }
         plan.setPlanName(request.getPlanName().trim());
-        if (request.getStatus() != null) {
-            plan.setStatus(request.getStatus());
-        }
         return PlanDto.of(plan, stepsOf(planId));
     }
 
@@ -110,7 +108,7 @@ public class TreatmentPlanService {
     }
 
     @Transactional
-    public PlanDto updateStep(Integer stepId, StepUpdateRequest request, UserPrincipal user) {
+    public PlanDto updateStep(Integer stepId, StepRequest request, UserPrincipal user) {
         TreatmentStep step = stepRepository.findById(stepId)
                 .filter(s -> isExamining(s.getTreatmentPlan().getPatient().getPatientId(), user))
                 .orElseThrow(() -> new AppException(ResponseCode.STEP_NOT_FOUND));
@@ -119,20 +117,63 @@ public class TreatmentPlanService {
         if (step.getStatus() == StepStatus.da_thuc_hien) {
             throw new AppException(ResponseCode.STEP_NOT_AVAILABLE, "Bước đã thực hiện, không sửa được");
         }
-        if (request.getStatus() == StepStatus.da_thuc_hien) {
-            throw new AppException(ResponseCode.BAD_REQUEST, "Bước chỉ thành đã thực hiện qua dịch vụ của lượt khám");
-        }
         // ngày cũ đã qua vẫn giữ được, chỉ ngày mới nhập mới phải từ hôm nay
         if (!Objects.equals(step.getPlannedDate(), request.getPlannedDate())) {
             checkDate(request.getPlannedDate());
         }
         apply(step, request);
-        if (request.getStatus() != null) {
-            step.setStatus(request.getStatus());
-            // hủy bước cuối đang chờ cũng có thể làm xong lộ trình (BR-45)
-            stepProgressService.refreshPlanStatus(plan);
-        }
         return PlanDto.of(plan, stepsOf(plan.getPlanId()));
+    }
+
+    // Dừng lộ trình do nhân viên hay bác sĩ (kể cả khi không đang khám người đó, vì bệnh nhân có thể gọi điện báo
+    // không điều trị nữa): hủy mọi bước còn chờ. Đã làm ít nhất một bước thì lộ trình hoàn thành (BR-45), chưa làm
+    // bước nào thì chuyển tam_dung và không còn bước chờ, tức "đã dừng". Lịch hẹn chưa khám gắn với các bước vừa hủy
+    // được trả về để báo và hủy.
+    @Transactional
+    public PlanChangeDto stopPlan(Integer planId) {
+        TreatmentPlan plan = planRepository.findById(planId)
+                .orElseThrow(() -> new AppException(ResponseCode.TREATMENT_PLAN_NOT_FOUND));
+        checkEditable(plan);
+        List<TreatmentStep> steps = stepsOf(planId);
+        List<TreatmentStep> pending = steps.stream().filter(st -> st.getStatus() == StepStatus.chua_thuc_hien).toList();
+        pending.forEach(st -> st.setStatus(StepStatus.huy));
+        stepProgressService.refreshPlanStatus(plan);
+        if (plan.getStatus() != PlanStatus.hoan_thanh) {
+            plan.setStatus(PlanStatus.tam_dung);
+        }
+        return new PlanChangeDto(PlanDto.of(plan, steps),
+                affectedAppointments(pending.stream().map(TreatmentStep::getStepId).toList()));
+    }
+
+    // Hủy hoặc khôi phục một bước. Bước đã thực hiện không đổi được; hủy bước cuối đang chờ có thể làm xong lộ trình
+    @Transactional
+    public PlanChangeDto changeStep(Integer stepId, StepStatus status) {
+        if (status != StepStatus.huy && status != StepStatus.chua_thuc_hien) {
+            throw new AppException(ResponseCode.BAD_REQUEST, "Chỉ chuyển được sang hủy hoặc chưa thực hiện");
+        }
+        TreatmentStep step = stepRepository.findById(stepId)
+                .orElseThrow(() -> new AppException(ResponseCode.STEP_NOT_FOUND));
+        TreatmentPlan plan = step.getTreatmentPlan();
+        // khôi phục bước của lộ trình đã hoàn thành (kể cả vì đã dừng) thì mở lại lộ trình ở refreshPlanStatus
+        if (status == StepStatus.huy) {
+            checkEditable(plan);
+        }
+        if (step.getStatus() == StepStatus.da_thuc_hien) {
+            throw new AppException(ResponseCode.STEP_NOT_AVAILABLE, "Bước đã thực hiện, không đổi được");
+        }
+        step.setStatus(status);
+        stepProgressService.refreshPlanStatus(plan);
+        return new PlanChangeDto(PlanDto.of(plan, stepsOf(plan.getPlanId())),
+                status == StepStatus.huy ? affectedAppointments(List.of(stepId)) : List.of());
+    }
+
+    private List<AffectedBookingDto> affectedAppointments(List<Integer> stepIds) {
+        if (stepIds.isEmpty()) {
+            return List.of();
+        }
+        return appointmentRepository.findLinkedToSteps(stepIds, AFFECTED_STATUSES, LocalDate.now(clock)).stream()
+                .map(a -> AffectedBookingDto.of(a, "lo_trinh"))
+                .toList();
     }
 
     private TreatmentStep newStep(TreatmentPlan plan, int order, StepRequest request) {

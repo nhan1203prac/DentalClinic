@@ -23,6 +23,8 @@ public class PatientRecordDto {
     // Mỗi răng lấy ghi nhận mới nhất qua các lần khám
     private final List<ExamDto.PreviousTooth> currentTeeth;
     private final List<PlanDto> plans;
+    // Lịch hẹn chưa khám từ hôm nay, sớm nhất trước
+    private final List<Upcoming> upcomingAppointments;
 
     @Getter
     @AllArgsConstructor
@@ -42,6 +44,21 @@ public class PatientRecordDto {
         private final String note;
         private final List<Service> services;
         private final List<ExamDto.Tooth> teeth;
+    }
+
+    @Getter
+    @AllArgsConstructor
+    public static class Upcoming {
+        private final Integer appointmentId;
+        private final LocalDate appointmentDate;
+        private final LocalTime appointmentTime;
+        // da_dat hoặc da_den
+        private final String status;
+        private final String appointmentType;
+        private final Integer doctorId;
+        private final String doctorName;
+        private final String reason;
+        private final List<String> services;
     }
 
     @Getter

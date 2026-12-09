@@ -20,6 +20,10 @@ public interface AppointmentDetailRepository extends JpaRepository<AppointmentDe
             Integer stepId, Collection<com.dentalclinic.appointment.entity.AppointmentStatus> statuses,
             java.time.LocalDate fromDate);
 
+    // Chỉ các dòng gắn bước, kèm bước và lộ trình để biết bước hoặc lộ trình còn hiệu lực không
+    @Query("select c from AppointmentDetail c join fetch c.step s join fetch s.treatmentPlan where c.appointment.appointmentId in :ids")
+    List<AppointmentDetail> findWithStepByAppointments(@Param("ids") Collection<Integer> appointmentIds);
+
     // Chi tiết dịch vụ của nhiều lịch hẹn, kèm dịch vụ để lấy tên
     @Query("select c from AppointmentDetail c join fetch c.dentalService where c.appointment.appointmentId in :ids order by c.detailId")
     List<AppointmentDetail> findWithServiceByAppointments(@Param("ids") Collection<Integer> appointmentIds);

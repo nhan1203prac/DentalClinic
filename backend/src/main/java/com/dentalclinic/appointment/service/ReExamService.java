@@ -20,6 +20,7 @@ import com.dentalclinic.catalog.entity.DentalService;
 import com.dentalclinic.catalog.entity.ServiceStatus;
 import com.dentalclinic.common.AppException;
 import com.dentalclinic.common.ResponseCode;
+import com.dentalclinic.notification.service.BookingNotifier;
 import com.dentalclinic.schedule.entity.WorkSchedule;
 import com.dentalclinic.schedule.repository.WorkScheduleRepository;
 import com.dentalclinic.security.UserPrincipal;
@@ -40,6 +41,7 @@ public class ReExamService {
     private final AppointmentDetailRepository appointmentDetailRepository;
     private final BookingService bookingService;
     private final Clock clock;
+    private final BookingNotifier bookingNotifier;
 
     // Bước chưa thực hiện của lộ trình đang chạy và chưa có lịch, của mọi người khám thuộc tài khoản
     @Transactional(readOnly = true)
@@ -85,7 +87,9 @@ public class ReExamService {
         detail.setDentalService(step.getDentalService());
         detail.setStep(step);
         appointmentDetailRepository.save(detail);
-        return AppointmentDto.from(appointment, List.of(step.getDentalService().getServiceName()), true);
+        List<String> serviceNames = List.of(step.getDentalService().getServiceName());
+        bookingNotifier.bookingConfirmed(appointment, serviceNames);
+        return AppointmentDto.from(appointment, serviceNames, true);
     }
 
     private void checkBookable(TreatmentStep step) {

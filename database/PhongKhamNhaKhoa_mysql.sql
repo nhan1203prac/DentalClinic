@@ -184,14 +184,14 @@ CREATE TABLE BUOC_DIEU_TRI (
 
 CREATE TABLE THONG_BAO (
     ma_thong_bao INT AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã thông báo (tự tăng)',
-    ma_lich_hen INT NULL COMMENT 'Lịch hẹn bị hủy (thông báo hủy lịch); người nhận lấy qua lịch hẹn',
+    ma_lich_hen INT NULL COMMENT 'Lịch hẹn bị hủy hoặc vừa đặt (thông báo hủy lịch, đặt lịch); người nhận lấy qua lịch hẹn',
     ma_buoc INT NULL COMMENT 'Bước sắp đến hạn (nhắc tái khám); người nhận lấy qua lộ trình',
     loai_thong_bao VARCHAR(30) NOT NULL COMMENT 'Loại thông báo',
-    CONSTRAINT CK_THONG_BAO_loai_thong_bao CHECK (loai_thong_bao IN ('huy_lich', 'nhac_tai_kham')),
+    CONSTRAINT CK_THONG_BAO_loai_thong_bao CHECK (loai_thong_bao IN ('huy_lich', 'nhac_tai_kham', 'dat_lich')),
     noi_dung TEXT NOT NULL COMMENT 'Nội dung thông báo',
     da_doc TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Đã đọc hay chưa',
     thoi_gian_gui DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Thời gian gửi',
-    CONSTRAINT CK_THONG_BAO_lien_ket CHECK ((loai_thong_bao = 'huy_lich' AND ma_lich_hen IS NOT NULL AND ma_buoc IS NULL) OR (loai_thong_bao = 'nhac_tai_kham' AND ma_buoc IS NOT NULL AND ma_lich_hen IS NULL))
+    CONSTRAINT CK_THONG_BAO_lien_ket CHECK ((loai_thong_bao IN ('huy_lich', 'dat_lich') AND ma_lich_hen IS NOT NULL AND ma_buoc IS NULL) OR (loai_thong_bao = 'nhac_tai_kham' AND ma_buoc IS NOT NULL AND ma_lich_hen IS NULL))
 ) ENGINE = InnoDB;
 
 CREATE TABLE HOI_THOAI (

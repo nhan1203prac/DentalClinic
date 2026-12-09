@@ -19,6 +19,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import com.dentalclinic.account.entity.Account;
 import com.dentalclinic.account.entity.Doctor;
 import com.dentalclinic.appointment.dto.StaffCancelRequest;
@@ -35,14 +36,24 @@ import com.dentalclinic.patient.entity.Patient;
 import com.dentalclinic.schedule.entity.ScheduleStatus;
 import com.dentalclinic.schedule.entity.WorkSchedule;
 import com.dentalclinic.schedule.repository.WorkScheduleRepository;
+import com.dentalclinic.security.UserPrincipal;
+import com.dentalclinic.appointment.entity.AppointmentDetail;
+import com.dentalclinic.appointment.repository.AppointmentDetailRepository;
+import com.dentalclinic.treatment.entity.PlanStatus;
+import com.dentalclinic.treatment.entity.StepStatus;
+import com.dentalclinic.treatment.entity.TreatmentPlan;
+import com.dentalclinic.treatment.entity.TreatmentStep;
 
 // BR-15, BR-50
 class StaffCancellationServiceTest {
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 7);
+    private static final UserPrincipal STAFF = new UserPrincipal(2, "nv", "nhan_vien", true);
+    private static final UserPrincipal DOCTOR = new UserPrincipal(3, "bs", "bac_si", true);
 
     private AppointmentRepository appointmentRepository;
     private NotificationRepository notificationRepository;
+    private AppointmentDetailRepository detailRepository;
     private StaffCancellationService service;
     private WorkSchedule schedule;
     private Appointment appointment;
@@ -54,8 +65,9 @@ class StaffCancellationServiceTest {
         WorkScheduleRepository workScheduleRepository = mock(WorkScheduleRepository.class);
         ClinicProperties properties = new ClinicProperties();
         properties.setSlotMinutes(30);
+        detailRepository = mock(AppointmentDetailRepository.class);
         service = new StaffCancellationService(appointmentRepository, workScheduleRepository, notificationRepository,
-                properties, Clock.fixed(TODAY.atTime(10, 0).atZone(ZONE).toInstant(), ZONE));
+                detailRepository, properties, Clock.fixed(TODAY.atTime(10, 0).atZone(ZONE).toInstant(), ZONE), mock(ApplicationEventPublisher.class));
 
         Doctor doctor = new Doctor();
         doctor.setFullName("Lê An");
@@ -75,21 +87,21 @@ class StaffCancellationServiceTest {
 
         when(workScheduleRepository.lockByAppointment(1)).thenReturn(Optional.of(schedule));
         when(appointmentRepository.findDetailById(1)).thenReturn(Optional.of(appointment));
-        when(appointmentRepository.findFrom(eq(TODAY), any())).thenReturn(List.of(appointment));
+        when(appointmentRepository.findFrom(any(), any())).thenReturn(List.of(appointment));
     }
 
     private ResponseCode cancelCode() {
-        return assertThrows(AppException.class, () -> service.cancel(1, null)).getResponseCode();
+        return assertThrows(AppException.class, () -> service.cancel(1, null, STAFF)).getResponseCode();
     }
 
     @Test
     void listsOnlyAppointmentsOutsideTheShift() {
-        assertTrue(service.listAffected().isEmpty());
+        assertTrue(service.listAffected(STAFF).isEmpty());
         schedule.setEndTime(LocalTime.of(16, 30));
-        assertEquals(1, service.listAffected().size());
+        assertEquals(1, service.listAffected(STAFF).size());
         schedule.setEndTime(LocalTime.of(17, 0));
         schedule.setStatus(ScheduleStatus.nghi);
-        assertEquals(1, service.listAffected().size());
+        assertEquals(1, service.listAffected(STAFF).size());
     }
 
     @Test
@@ -99,7 +111,7 @@ class StaffCancellationServiceTest {
         StaffCancelRequest request = new StaffCancelRequest();
         request.setMessage("  Xin lỗi quý khách  ");
 
-        assertEquals("da_huy", service.cancel(1, request).getStatus());
+        assertEquals("da_huy", service.cancel(1, request, STAFF).getStatus());
 
         ArgumentCaptor<Notification> saved = ArgumentCaptor.forClass(Notification.class);
         verify(notificationRepository).save(saved.capture());
@@ -111,9 +123,7 @@ class StaffCancellationServiceTest {
     }
 
     @Test
-    void refusesUnaffectedPastOrStartedAppointments() {
-        // buổi vẫn làm việc đủ giờ
-        assertEquals(ResponseCode.APPOINTMENT_NOT_AFFECTED, cancelCode());
+    void refusesStartedOrPastAppointments() {
         schedule.setStatus(ScheduleStatus.nghi);
         for (AppointmentStatus status : List.of(AppointmentStatus.dang_kham, AppointmentStatus.hoan_thanh,
                 AppointmentStatus.da_huy, AppointmentStatus.vang_mat)) {
@@ -124,5 +134,78 @@ class StaffCancellationServiceTest {
         schedule.setWorkDate(TODAY.minusDays(1));
         assertEquals(ResponseCode.APPOINTMENT_NOT_AFFECTED, cancelCode());
         verify(notificationRepository, never()).save(any());
+    }
+
+    // Dòng dịch vụ của lịch gắn với một bước; dùng cho nguyên nhân lộ trình
+    private void linkStep(StepStatus stepStatus, PlanStatus planStatus) {
+        TreatmentPlan plan = new TreatmentPlan();
+        plan.setStatus(planStatus);
+        TreatmentStep step = new TreatmentStep();
+        step.setStatus(stepStatus);
+        step.setTreatmentPlan(plan);
+        AppointmentDetail detail = new AppointmentDetail();
+        detail.setAppointment(appointment);
+        detail.setStep(step);
+        when(detailRepository.findWithStepByAppointments(any())).thenReturn(List.of(detail));
+    }
+
+    @Test
+    void appointmentOfCancelledStepOrPausedPlanIsAffectedForStaffAndDoctor() {
+        linkStep(StepStatus.huy, PlanStatus.dang_thuc_hien);
+        assertEquals("lo_trinh", service.listAffected(STAFF).get(0).getCause());
+        assertEquals("lo_trinh", service.listAffected(DOCTOR).get(0).getCause());
+
+        linkStep(StepStatus.chua_thuc_hien, PlanStatus.tam_dung);
+        assertEquals(1, service.listAffected(DOCTOR).size());
+
+        linkStep(StepStatus.chua_thuc_hien, PlanStatus.dang_thuc_hien);
+        assertTrue(service.listAffected(DOCTOR).isEmpty());
+        assertTrue(service.listAffected(STAFF).isEmpty());
+    }
+
+    @Test
+    void pastAppointmentOfStoppedPlanCanStillBeCleanedUp() {
+        schedule.setWorkDate(TODAY.minusDays(3));
+        linkStep(StepStatus.huy, PlanStatus.dang_thuc_hien);
+
+        assertEquals(1, service.listAffected(STAFF).size());
+        assertEquals("da_huy", service.cancel(1, null, STAFF).getStatus());
+    }
+
+    @Test
+    void doctorCannotCancelBecauseOfDoctorLeaveButStaffCan() {
+        schedule.setStatus(ScheduleStatus.nghi);
+
+        assertEquals(1, service.listAffected(STAFF).size());
+        assertEquals("lich_lam_viec", service.listAffected(STAFF).get(0).getCause());
+        assertTrue(service.listAffected(DOCTOR).isEmpty());
+        assertEquals(ResponseCode.APPOINTMENT_NOT_AFFECTED,
+                assertThrows(AppException.class, () -> service.cancel(1, null, DOCTOR)).getResponseCode());
+    }
+
+    @Test
+    void staffCancelsAnyUpcomingAppointmentOnPatientRequestButDoctorCannot() {
+        // buổi vẫn làm việc đủ giờ và không liên quan lộ trình
+        assertTrue(service.listAffected(STAFF).isEmpty());
+
+        assertEquals("yeu_cau_benh_nhan", service.cancel(1, null, STAFF).getCause());
+
+        ArgumentCaptor<Notification> saved = ArgumentCaptor.forClass(Notification.class);
+        verify(notificationRepository).save(saved.capture());
+        assertTrue(saved.getValue().getContent().contains("theo yêu cầu của bạn"));
+        appointment.setStatus(AppointmentStatus.da_dat);
+        assertEquals(ResponseCode.APPOINTMENT_NOT_AFFECTED,
+                assertThrows(AppException.class, () -> service.cancel(1, null, DOCTOR)).getResponseCode());
+    }
+
+    @Test
+    void doctorCancelsPlanAppointmentWithPlanMessage() {
+        linkStep(StepStatus.huy, PlanStatus.dang_thuc_hien);
+
+        assertEquals("lo_trinh", service.cancel(1, null, DOCTOR).getCause());
+
+        ArgumentCaptor<Notification> saved = ArgumentCaptor.forClass(Notification.class);
+        verify(notificationRepository).save(saved.capture());
+        assertTrue(saved.getValue().getContent().contains("bước điều trị đã bị hủy hoặc lộ trình đã dừng"));
     }
 }

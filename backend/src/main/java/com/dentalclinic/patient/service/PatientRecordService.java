@@ -1,5 +1,7 @@
 package com.dentalclinic.patient.service;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -15,6 +17,7 @@ import com.dentalclinic.appointment.entity.Appointment;
 import com.dentalclinic.appointment.entity.AppointmentDetail;
 import com.dentalclinic.appointment.entity.AppointmentStatus;
 import com.dentalclinic.appointment.repository.AppointmentDetailRepository;
+import com.dentalclinic.appointment.repository.AppointmentRepository;
 import com.dentalclinic.common.AppException;
 import com.dentalclinic.common.ResponseCode;
 import com.dentalclinic.examination.dto.ExamDto;
@@ -40,6 +43,8 @@ public class PatientRecordService {
     private final ToothRecordRepository toothRecordRepository;
     private final AppointmentDetailRepository appointmentDetailRepository;
     private final TreatmentPlanService treatmentPlanService;
+    private final AppointmentRepository appointmentRepository;
+    private final Clock clock;
 
     // Bệnh nhân chỉ xem người khám thuộc tài khoản của mình; nhân viên và bác sĩ xem được mọi hồ sơ.
     // Hồ sơ của người khác cũng báo "không tìm thấy" để không lộ hồ sơ nào tồn tại.
@@ -67,7 +72,25 @@ public class PatientRecordService {
                 .toList();
         return new PatientRecordDto(patient.getPatientId(), patient.getFullName(), patient.getDateOfBirth(),
                 patient.getGender(), patient.getAddress(), historiesOf(patientId), visits,
-                currentTeeth(records, teeth), treatmentPlanService.plansOf(patientId));
+                currentTeeth(records, teeth), treatmentPlanService.plansOf(patientId), upcomingOf(patientId));
+    }
+
+    private List<PatientRecordDto.Upcoming> upcomingOf(Integer patientId) {
+        List<Appointment> upcoming = appointmentRepository.findUpcomingByPatient(patientId,
+                List.of(AppointmentStatus.da_dat, AppointmentStatus.da_den), LocalDate.now(clock));
+        if (upcoming.isEmpty()) {
+            return List.of();
+        }
+        Map<Integer, List<String>> services = appointmentDetailRepository
+                .findWithServiceByAppointments(upcoming.stream().map(Appointment::getAppointmentId).toList()).stream()
+                .collect(Collectors.groupingBy(d -> d.getAppointment().getAppointmentId(),
+                        Collectors.mapping(d -> d.getDentalService().getServiceName(), Collectors.toList())));
+        return upcoming.stream()
+                .map(a -> new PatientRecordDto.Upcoming(a.getAppointmentId(), a.getWorkSchedule().getWorkDate(),
+                        a.getAppointmentTime(), a.getStatus().name(), a.getAppointmentType().name(),
+                        a.getWorkSchedule().getDoctor().getDoctorId(), a.getWorkSchedule().getDoctor().getFullName(),
+                        a.getReason(), services.getOrDefault(a.getAppointmentId(), List.of())))
+                .toList();
     }
 
     private static boolean canView(Patient patient, UserPrincipal user) {
