@@ -16,7 +16,7 @@ public class PatientSearchController {
     private final PatientSearchService patientSearchService;
 
     @GetMapping("/benh-nhan")
-    @PreAuthorize("hasAnyRole('NHAN_VIEN', 'BAC_SI')")
+    @PreAuthorize("hasAnyRole('NHAN_VIEN', 'BAC_SI', 'CHU_PHONG_KHAM')")
     public ApiResponse<PageResult<PatientSummaryDto>> search(
             @RequestParam(name = "tuKhoa") String keyword,
             @RequestParam(name = "trang", defaultValue = "1") int page,

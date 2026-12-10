@@ -12,7 +12,7 @@ import { usePlanManagement } from '../record/usePlanManagement'
 const MIN_KEYWORD = 2
 const PAGE_SIZES = ['5', '10', '20', '50']
 
-// Nhân viên và bác sĩ tra cứu người khám theo tên hoặc số điện thoại của tài khoản, rồi xem hồ sơ
+// Nhân viên, bác sĩ và chủ phòng khám tra cứu người khám theo tên hoặc số điện thoại của tài khoản, rồi xem hồ sơ
 export function PatientSearchPage() {
   const [keyword, setKeyword] = useState('')
   const [query, setQuery] = useState({ keyword: '', page: 1, size: 10 })
@@ -145,7 +145,12 @@ export function PatientSearchPage() {
         {record.error && <Alert type="error" showIcon message={record.error} />}
         {!record.error && !record.data && <Skeleton active />}
         {record.data && (
-          <RecordView record={record.data} manage={manage} onCancelAppointment={user.role === 'nhan_vien' ? askCancel : undefined} />
+          // chủ phòng khám chỉ xem; dừng lộ trình, hủy bước dành cho nhân viên và bác sĩ, hủy giúp chỉ nhân viên
+          <RecordView
+            record={record.data}
+            manage={user.role === 'chu_phong_kham' ? undefined : manage}
+            onCancelAppointment={user.role === 'nhan_vien' ? askCancel : undefined}
+          />
         )}
       </Drawer>
       {manage.holder}

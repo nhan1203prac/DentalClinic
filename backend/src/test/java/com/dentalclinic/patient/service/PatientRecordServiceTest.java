@@ -100,6 +100,7 @@ class PatientRecordServiceTest {
         assertEquals(ResponseCode.PATIENT_NOT_FOUND, codeOf(() -> service.get(5, stranger)));
         assertEquals(5, service.get(5, new UserPrincipal(2, "nv", "nhan_vien", true)).getPatientId());
         assertEquals(5, service.get(5, new UserPrincipal(3, "bs", "bac_si", true)).getPatientId());
+        assertEquals(5, service.get(5, new UserPrincipal(1, "admin", "chu_phong_kham", true)).getPatientId());
         assertEquals(ResponseCode.PATIENT_NOT_FOUND, codeOf(() -> service.get(404, owner)));
     }
 

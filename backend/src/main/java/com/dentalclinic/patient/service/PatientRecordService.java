@@ -46,7 +46,7 @@ public class PatientRecordService {
     private final AppointmentRepository appointmentRepository;
     private final Clock clock;
 
-    // Bệnh nhân chỉ xem người khám thuộc tài khoản của mình; nhân viên và bác sĩ xem được mọi hồ sơ.
+    // Bệnh nhân chỉ xem người khám thuộc tài khoản của mình; nhân viên, bác sĩ và chủ phòng khám xem được mọi hồ sơ.
     // Hồ sơ của người khác cũng báo "không tìm thấy" để không lộ hồ sơ nào tồn tại.
     @Transactional(readOnly = true)
     public PatientRecordDto get(Integer patientId, UserPrincipal user) {
@@ -97,7 +97,9 @@ public class PatientRecordService {
         if (Role.benh_nhan.name().equals(user.getRole())) {
             return patient.getAccount().getAccountId().equals(user.getAccountId());
         }
-        return Role.nhan_vien.name().equals(user.getRole()) || Role.bac_si.name().equals(user.getRole());
+        // nhân viên, bác sĩ và chủ phòng khám (chỉ xem) xem được mọi hồ sơ
+        return Role.nhan_vien.name().equals(user.getRole()) || Role.bac_si.name().equals(user.getRole())
+                || Role.chu_phong_kham.name().equals(user.getRole());
     }
 
     private List<ExamDto.History> historiesOf(Integer patientId) {

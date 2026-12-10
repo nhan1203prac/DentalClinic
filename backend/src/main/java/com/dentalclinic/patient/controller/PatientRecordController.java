@@ -17,7 +17,7 @@ public class PatientRecordController {
     private final PatientRecordService patientRecordService;
 
     @GetMapping("/benh-nhan/{id}/ho-so")
-    @PreAuthorize("hasAnyRole('BENH_NHAN', 'NHAN_VIEN', 'BAC_SI')")
+    @PreAuthorize("hasAnyRole('BENH_NHAN', 'NHAN_VIEN', 'BAC_SI', 'CHU_PHONG_KHAM')")
     public ApiResponse<PatientRecordDto> get(@PathVariable Integer id, @AuthenticationPrincipal UserPrincipal user) {
         return ApiResponse.success(patientRecordService.get(id, user));
     }

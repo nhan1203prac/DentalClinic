@@ -36,13 +36,12 @@ export const APP_MENU = [
   { path: '/app/hang-cho', label: 'Hàng chờ hôm nay', icon: <UnorderedListOutlined />, roles: ['bac_si'] },
   { path: '/app/lich-lam-viec', label: 'Lịch làm việc', icon: <ScheduleOutlined />, roles: ['bac_si'] },
 
-  // đặt sau nhóm của bác sĩ để màn đầu tiên của bác sĩ vẫn là hàng chờ
-  { path: '/app/benh-nhan', label: 'Tra cứu bệnh nhân', icon: <SearchOutlined />, roles: ['nhan_vien', 'bac_si'] },
-
   { path: '/app/lich-tuan', label: 'Sắp lịch tuần', icon: <CalendarOutlined />, roles: ['chu_phong_kham'] },
   { path: '/app/nhan-vien', label: 'Nhân viên', icon: <TeamOutlined />, roles: ['chu_phong_kham'] },
   { path: '/app/bac-si', label: 'Bác sĩ', icon: <MedicineBoxOutlined />, roles: ['chu_phong_kham'] },
 
+  // đặt sau các nhóm riêng của từng vai trò để màn đầu tiên của bác sĩ (hàng chờ) và chủ phòng khám (sắp lịch) không đổi
+  { path: '/app/benh-nhan', label: 'Tra cứu bệnh nhân', icon: <SearchOutlined />, roles: ['nhan_vien', 'bac_si', 'chu_phong_kham'] },
   { path: '/app/dich-vu', label: 'Dịch vụ', icon: <FileTextOutlined />, roles: ['nhan_vien', 'chu_phong_kham'] },
   { path: '/app/tai-lieu', label: 'Tài liệu', icon: <FolderOpenOutlined />, roles: ['nhan_vien', 'chu_phong_kham'] },
   { path: '/app/tro-ly', label: 'Trợ lý', icon: <RobotOutlined />, roles: ['nhan_vien', 'bac_si', 'chu_phong_kham'] },
