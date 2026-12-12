@@ -9,6 +9,7 @@ import { applyFieldErrors, errorMessage } from '../../utils/formErrors'
 import { byToothNumber, toToothPayload } from '../../utils/teeth'
 import { dropUnperformableRows, stepLabels } from '../../utils/treatment'
 import { shortTime } from '../../utils/week'
+import { useAssistant } from '../assistant/assistantContext'
 import { PatientCard } from './PatientCard'
 import { PreviousVisits } from './PreviousVisits'
 import { toPayload, toRows } from './detailRows'
@@ -36,6 +37,21 @@ export function ExamEditor({ initialExam }) {
 
   // BR-33: chỉ sửa được khi lượt đang khám
   const editable = exam.status === 'dang_kham'
+
+  // BR-60: trợ lý hiện nút Tóm tắt hồ sơ và Phân tích triệu chứng khi bác sĩ ở trang Khám của lượt đang khám.
+  // getSymptoms đọc ô Triệu chứng của form (kể cả chữ chưa lưu)
+  const { setExam: setAssistantExam } = useAssistant()
+  useEffect(() => {
+    if (!editable) {
+      return undefined
+    }
+    setAssistantExam({
+      appointmentId: exam.appointmentId,
+      patientName: exam.patientName,
+      getSymptoms: () => form.getFieldValue('symptoms'),
+    })
+    return () => setAssistantExam(null)
+  }, [editable, exam.appointmentId, exam.patientName, form, setAssistantExam])
 
   // Cảnh báo khi đóng hoặc tải lại trang lúc còn nội dung chưa lưu
   useEffect(() => {

@@ -21,7 +21,12 @@ import { NotFoundPage } from './pages/common/NotFoundPage'
 import { MySchedulePage } from './pages/schedule/MySchedulePage'
 import { NotificationPage } from './pages/notification/NotificationPage'
 import { PatientSearchPage } from './pages/patient/PatientSearchPage'
+import { ProfilePage } from './pages/account/ProfilePage'
+import { StaffBookingPage } from './pages/booking/StaffBookingPage'
+import { StatisticsPage } from './pages/statistics/StatisticsPage'
+import { DocumentPage } from './pages/assistant/DocumentPage'
 import { PatientRecordPage } from './pages/record/PatientRecordPage'
+import { ClinicPage } from './pages/public/ClinicPage'
 import { DoctorDetailPage } from './pages/public/DoctorDetailPage'
 import { DoctorListPage } from './pages/public/DoctorListPage'
 import { HomePage } from './pages/public/HomePage'
@@ -42,6 +47,10 @@ const APP_PAGES = {
   '/app/tiep-nhan': CheckInPage,
   '/app/hang-cho': QueuePage,
   '/app/huy-lich': StaffCancelPage,
+  '/app/tai-lieu': DocumentPage,
+  '/app/tai-khoan': ProfilePage,
+  '/app/dat-ho': StaffBookingPage,
+  '/app/thong-ke': StatisticsPage,
 }
 
 // Vào /app thì chuyển tới màn hình đầu tiên trong menu của vai trò
@@ -59,6 +68,7 @@ export default function App() {
         <Route path="bac-si" element={<DoctorListPage />} />
         <Route path="bac-si/:id" element={<DoctorDetailPage />} />
         <Route path="dich-vu" element={<ServicePricePage />} />
+        <Route path="phong-kham" element={<ClinicPage />} />
         <Route path="dang-nhap" element={<GuestOnly><LoginPage /></GuestOnly>} />
         <Route path="dang-ky" element={<GuestOnly><RegisterPage /></GuestOnly>} />
       </Route>

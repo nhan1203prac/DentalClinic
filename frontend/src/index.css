@@ -1,3 +1,14 @@
 body {
   margin: 0;
+  background: #f6f3ec;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Tiêu đề trang gọn hơn, chữ đậm vừa thay vì đậm mặc định */
+h1.ant-typography,
+h2.ant-typography,
+h3.ant-typography,
+h4.ant-typography {
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }

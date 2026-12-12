@@ -1,5 +1,6 @@
 package com.dentalclinic;
 
+import java.util.TimeZone;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration;
@@ -13,6 +14,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class)
 public class DentalClinicApplication {
     public static void main(String[] args) {
+        // Windows báo múi giờ "Asia/Saigon", tên cũ mà PostgreSQL (kho vector) không nhận khi kết nối
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Ho_Chi_Minh"));
         SpringApplication.run(DentalClinicApplication.class, args);
     }
 }

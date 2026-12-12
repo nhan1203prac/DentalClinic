@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -79,13 +80,29 @@ public class BookingService {
         if ((request.getPatientId() == null) == (request.getNewPatient() == null)) {
             throw new AppException(ResponseCode.BAD_REQUEST, "Hãy chọn người khám có sẵn hoặc nhập người khám mới");
         }
+        return bookFor(request, () -> request.getPatientId() != null
+                ? findOwnPatient(request.getPatientId(), user)
+                : createPatient(request.getNewPatient(), user));
+    }
+
+    // Nhân viên đặt hộ cho bệnh nhân đã có hồ sơ (khách gọi điện hoặc đến trực tiếp). BENH_NHAN.ma_tai_khoan bắt buộc
+    // nên chưa hỗ trợ người khám chưa có tài khoản; thông báo xác nhận gửi về tài khoản của bệnh nhân
+    @Transactional
+    public AppointmentDto bookForPatient(BookingRequest request) {
+        if (request.getPatientId() == null || request.getNewPatient() != null) {
+            throw new AppException(ResponseCode.BAD_REQUEST, "Hãy chọn bệnh nhân đã có hồ sơ");
+        }
+        return bookFor(request, () -> patientRepository.findById(request.getPatientId())
+                .orElseThrow(() -> new AppException(ResponseCode.PATIENT_NOT_FOUND)));
+    }
+
+    // Phần dùng chung của hai cách đặt: cùng kiểm tra khung giờ, trùng giờ và tạo chi tiết (BR-21 đến BR-25)
+    private AppointmentDto bookFor(BookingRequest request, Supplier<Patient> patientSupplier) {
         WorkSchedule schedule = workScheduleRepository.findById(request.getScheduleId())
                 .orElseThrow(() -> new AppException(ResponseCode.SCHEDULE_NOT_FOUND));
         checkBookable(schedule, request.getAppointmentTime());
 
-        Patient patient = request.getPatientId() != null
-                ? findOwnPatient(request.getPatientId(), user)
-                : createPatient(request.getNewPatient(), user);
+        Patient patient = patientSupplier.get();
         if (appointmentRepository.countActiveAt(patient.getPatientId(), schedule.getWorkDate(), request.getAppointmentTime(),
                 AppointmentStatus.da_huy) > 0) {
             throw new AppException(ResponseCode.PATIENT_TIME_CONFLICT);

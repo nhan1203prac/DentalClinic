@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Button, Card, Collapse, Empty, Form, Input, List, Popconfirm, Space, Tag, Typography, message } from 'antd'
+import { Button, Card, Empty, Form, Input, List, Popconfirm, Space, Tag, Typography, message } from 'antd'
 import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { treatmentApi } from '../../api/treatmentApi'
 import { EntityFormModal } from '../../components/EntityFormModal'
-import { STEP_STATUSES, isPerformable, nextStep, planStatusInfo, splitPlans } from '../../utils/treatment'
+import { STEP_STATUSES, isPerformable, nextStep, planStatusInfo } from '../../utils/treatment'
+import { PlanSections } from '../record/PlanSections'
 import { usePlanManagement } from '../record/usePlanManagement'
 import { StepFields } from './StepFields'
 import { toStepForm, toStepPayload } from './stepForm'
@@ -72,8 +73,6 @@ export function TreatmentPlans({ patientId, plans, editable, linkedStepIds, onPl
     )
   }
 
-  const { current, finished } = splitPlans(plans)
-
   function renderPlan(plan) {
     const next = nextStep(plan)
     return (
@@ -126,15 +125,7 @@ export function TreatmentPlans({ patientId, plans, editable, linkedStepIds, onPl
 
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-      {plans.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có lộ trình điều trị" />}
-      {current.length === 0 && plans.length > 0 && <Typography.Text type="secondary">Không có lộ trình đang thực hiện.</Typography.Text>}
-      {current.map(renderPlan)}
-      {finished.length > 0 && (
-        <Collapse
-          size="small"
-          items={[{ key: 'finished', label: `Lộ trình đã hoàn thành hoặc đã dừng (${finished.length})`, children: <Space direction="vertical" size="middle" style={{ width: '100%' }}>{finished.map(renderPlan)}</Space> }]}
-        />
-      )}
+      {plans.length === 0 ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có lộ trình điều trị" /> : <PlanSections plans={plans} renderPlan={renderPlan} />}
       {editable && <Button type="dashed" icon={<PlusOutlined />} onClick={() => setDialog({ type: 'create' })}>Tạo lộ trình</Button>}
 
       {manage.holder}

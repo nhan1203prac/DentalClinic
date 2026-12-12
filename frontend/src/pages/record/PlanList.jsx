@@ -1,6 +1,7 @@
-import { Button, Card, Collapse, Empty, List, Popconfirm, Progress, Space, Tag, Typography } from 'antd'
+import { Button, Card, Empty, List, Popconfirm, Progress, Space, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
-import { STEP_STATUSES, nextStep, planStatusInfo, splitPlans } from '../../utils/treatment'
+import { STEP_STATUSES, nextStep, planStatusInfo } from '../../utils/treatment'
+import { PlanSections } from './PlanSections'
 
 // Nút dừng lộ trình cho nhân viên và bác sĩ (BR-46). manage là kết quả của usePlanManagement
 function PlanButtons({ plan, manage }) {
@@ -42,15 +43,13 @@ function StepButton({ plan, step, manage }) {
   return null
 }
 
-// Lộ trình điều trị chỉ xem. Đang thực hiện hiện trước và mở sẵn, đã hoàn thành hoặc đã dừng gom vào mục thu gọn.
+// Lộ trình điều trị chỉ xem, chia hai mục thu gọn được: đang thực hiện (mở sẵn) và lộ trình khác.
 // bookableStepIds + onBook: nút đặt tái khám (chỉ bệnh nhân);
 // manage: nút dừng lộ trình, hủy, khôi phục bước (chỉ nhân viên và bác sĩ)
 export function PlanList({ plans, bookableStepIds = [], onBook, manage }) {
   if (plans.length === 0) {
     return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có lộ trình điều trị" />
   }
-  const { current, finished } = splitPlans(plans)
-
   function renderPlan(plan) {
     const counted = plan.steps.filter((s) => s.status !== 'huy')
     const done = counted.filter((s) => s.status === 'da_thuc_hien').length
@@ -103,16 +102,5 @@ export function PlanList({ plans, bookableStepIds = [], onBook, manage }) {
     )
   }
 
-  return (
-    <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-      {current.length === 0 && <Typography.Text type="secondary">Không có lộ trình đang thực hiện.</Typography.Text>}
-      {current.map(renderPlan)}
-      {finished.length > 0 && (
-        <Collapse
-          size="small"
-          items={[{ key: 'finished', label: `Lộ trình đã hoàn thành hoặc đã dừng (${finished.length})`, children: <Space direction="vertical" size="middle" style={{ width: '100%' }}>{finished.map(renderPlan)}</Space> }]}
-        />
-      )}
-    </Space>
-  )
+  return <PlanSections plans={plans} renderPlan={renderPlan} />
 }

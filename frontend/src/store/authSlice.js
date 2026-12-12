@@ -14,13 +14,16 @@ const authSlice = createSlice({
     loggedIn(state, action) {
       state.user = action.payload
     },
+    profileUpdated(state, action) {
+      state.user = action.payload
+    },
     loggedOut(state) {
       state.user = null
     },
   },
 })
 
-export const { sessionRestored, loggedIn, loggedOut } = authSlice.actions
+export const { sessionRestored, loggedIn, loggedOut, profileUpdated } = authSlice.actions
 export default authSlice.reducer
 
 export const selectUser = (state) => state.auth.user
@@ -43,6 +46,12 @@ export const login = (body) => async (dispatch) => {
   tokenStore.set(token.accessToken)
   dispatch(loggedIn(token.account))
   return token.account
+}
+
+export const updateProfile = (body) => async (dispatch) => {
+  const account = await authApi.updateProfile(body)
+  dispatch(profileUpdated(account))
+  return account
 }
 
 export const logout = () => async (dispatch) => {

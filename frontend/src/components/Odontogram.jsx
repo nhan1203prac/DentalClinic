@@ -34,7 +34,7 @@ function Tooth({ number, x, y, upper, mark, previous, selected, onSelect }) {
       style={{ cursor: 'pointer' }}
     >
       <title>{label}</title>
-      <rect width={CELL} height={80} rx={6} fill={selected ? '#e6f4ff' : 'transparent'} stroke={selected ? '#1677ff' : 'none'} />
+      <rect width={CELL} height={80} rx={6} fill={selected ? '#e3efec' : 'transparent'} stroke={selected ? '#0f6b5f' : 'none'} />
       <path
         d={number % 10 >= 6 ? MOLAR : SINGLE}
         transform={upper ? 'translate(2, 78) scale(1, -1)' : 'translate(2, 2)'}

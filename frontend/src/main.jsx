@@ -9,15 +9,22 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { restoreSession } from './store/authSlice'
 import { store } from './store/store'
+import { appTheme } from './theme'
+import '@fontsource/be-vietnam-pro/400.css'
+import '@fontsource/be-vietnam-pro/500.css'
+import '@fontsource/be-vietnam-pro/600.css'
 import './index.css'
 
 dayjs.locale('vi')
+
+// message.success(...) gọi tĩnh không đọc được theme của ConfigProvider nên khai báo thêm ở đây
+ConfigProvider.config({ theme: appTheme })
 
 store.dispatch(restoreSession())
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <ConfigProvider locale={viVN}>
+    <ConfigProvider locale={viVN} theme={appTheme}>
       <Provider store={store}>
         <BrowserRouter>
           <App />

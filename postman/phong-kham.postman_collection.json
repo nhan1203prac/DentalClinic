@@ -1,0 +1,1221 @@
+{
+  "info": {
+    "name": "Phòng khám nha khoa",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Chạy thư mục 1 để đăng nhập trước. Biến password nằm trong environment."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081/api"
+    },
+    {
+      "key": "userAdmin",
+      "value": "admin"
+    },
+    {
+      "key": "userStaff",
+      "value": "nv.test"
+    },
+    {
+      "key": "userDoctor",
+      "value": "bs.test"
+    },
+    {
+      "key": "userPatient",
+      "value": "bn.test"
+    },
+    {
+      "key": "tokenAdmin",
+      "value": ""
+    },
+    {
+      "key": "tokenStaff",
+      "value": ""
+    },
+    {
+      "key": "tokenDoctor",
+      "value": ""
+    },
+    {
+      "key": "tokenPatient",
+      "value": ""
+    },
+    {
+      "key": "examinedAt",
+      "value": "2026-11-30"
+    },
+    {
+      "key": "ngayTiepNhan",
+      "value": "2026-11-29"
+    },
+    {
+      "key": "fromDate",
+      "value": "2026-11-30"
+    },
+    {
+      "key": "toDate",
+      "value": "2026-12-06"
+    },
+    {
+      "key": "doctorId",
+      "value": "1"
+    },
+    {
+      "key": "staffId",
+      "value": "1"
+    },
+    {
+      "key": "accountId",
+      "value": ""
+    },
+    {
+      "key": "serviceId",
+      "value": "1"
+    },
+    {
+      "key": "scheduleId",
+      "value": ""
+    },
+    {
+      "key": "editScheduleId",
+      "value": ""
+    },
+    {
+      "key": "appointmentTime",
+      "value": ""
+    },
+    {
+      "key": "patientId",
+      "value": ""
+    },
+    {
+      "key": "appointmentId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Đăng nhập (chạy trước)",
+      "item": [
+        {
+          "name": "Đăng nhập chủ phòng khám",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{userAdmin}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.result) pm.collectionVariables.set('tokenAdmin', r.result.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng nhập nhân viên",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{userStaff}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.result) pm.collectionVariables.set('tokenStaff', r.result.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng nhập bác sĩ",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{userDoctor}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.result) pm.collectionVariables.set('tokenDoctor', r.result.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng nhập bệnh nhân",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{userPatient}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.result) pm.collectionVariables.set('tokenPatient', r.result.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng ký bệnh nhân",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"bn.moi\",\n  \"password\": \"{{password}}\",\n  \"phone\": \"0900000009\",\n  \"email\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Làm mới token (dùng cookie)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
+            },
+            "header": []
+          }
+        },
+        {
+          "name": "Đăng xuất",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "header": []
+          }
+        }
+      ],
+      "auth": {
+        "type": "noauth"
+      },
+      "description": "Mỗi request đăng nhập tự lưu access token vào biến của vai trò đó."
+    },
+    {
+      "name": "Tài khoản đang đăng nhập",
+      "item": [
+        {
+          "name": "Thông tin của tôi",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "header": []
+          }
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenPatient}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "2. Công khai",
+      "item": [
+        {
+          "name": "Danh sách bác sĩ",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/public/bac-si",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "bac-si"
+              ]
+            },
+            "header": []
+          }
+        },
+        {
+          "name": "Chi tiết bác sĩ",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/public/bac-si/{{doctorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "bac-si",
+                "{{doctorId}}"
+              ]
+            },
+            "header": []
+          }
+        },
+        {
+          "name": "Bảng giá dịch vụ",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/public/dich-vu",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "dich-vu"
+              ]
+            },
+            "header": []
+          }
+        }
+      ],
+      "auth": {
+        "type": "noauth"
+      }
+    },
+    {
+      "name": "3. Quản trị (chủ phòng khám)",
+      "item": [
+        {
+          "name": "DS nhân viên",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/admin/nhan-vien",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "nhan-vien"
+              ]
+            },
+            "header": []
+          }
+        },
+        {
+          "name": "Thêm nhân viên",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/admin/nhan-vien",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "nhan-vien"
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"nv.moi\",\n  \"password\": \"{{password}}\",\n  \"phone\": \"0900000010\",\n  \"email\": \"\",\n  \"fullName\": \"Nhân Viên Mới\",\n  \"hireDate\": \"2026-11-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "const v = r.result && r.result.staffId;",
+                  "if (v !== undefined && v !== null) pm.collectionVariables.set('staffId', v);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sửa nhân viên",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/admin/nhan-vien/{{staffId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "nhan-vien",
+                "{{staffId}}"
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"0900000010\",\n  \"email\": \"\",\n  \"fullName\": \"Nhân Viên Đã Sửa\",\n  \"hireDate\": \"2026-11-01\",\n  \"employmentStatus\": \"dang_lam\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DS bác sĩ",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/admin/bac-si",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "bac-si"
+              ]
+            },
+            "header": []
+          }
+        },
+        {
+          "name": "Thêm bác sĩ",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/admin/bac-si",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "bac-si"
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"bs.moi\",\n  \"password\": \"{{password}}\",\n  \"phone\": \"0900000011\",\n  \"email\": \"\",\n  \"fullName\": \"Bác Sĩ Mới\",\n  \"specialty\": \"Chỉnh nha\",\n  \"qualification\": \"\",\n  \"introduction\": \"\",\n  \"avatarUrl\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sửa bác sĩ",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/admin/bac-si/{{doctorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "bac-si",
+                "{{doctorId}}"
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"0900000012\",\n  \"email\": \"\",\n  \"fullName\": \"Bác Sĩ Test\",\n  \"specialty\": \"Tổng quát\",\n  \"qualification\": \"\",\n  \"introduction\": \"\",\n  \"avatarUrl\": \"\",\n  \"employmentStatus\": \"dang_lam\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Ghi đè hồ sơ bác sĩ: sửa lại giá trị trước khi gửi."
+          }
+        },
+        {
+          "name": "Khóa / mở khóa tài khoản",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/admin/tai-khoan/{{accountId}}/khoa",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "tai-khoan",
+                "{{accountId}}",
+                "khoa"
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locked\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Đặt biến accountId trước (lấy từ DS nhân viên/bác sĩ). locked=false để mở khóa."
+          }
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenAdmin}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "4. Dịch vụ",
+      "item": [
+        {
+          "name": "DS dịch vụ (nội bộ)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/dich-vu",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dich-vu"
+              ]
+            },
+            "header": []
+          }
+        },
+        {
+          "name": "Thêm dịch vụ",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/dich-vu",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dich-vu"
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceName\": \"Trám răng\",\n  \"description\": \"\",\n  \"price\": 300000,\n  \"durationMinutes\": 30\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "const v = r.result && r.result.serviceId;",
+                  "if (v !== undefined && v !== null) pm.collectionVariables.set('serviceId', v);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sửa dịch vụ (chỉ chủ)",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/dich-vu/{{serviceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dich-vu",
+                "{{serviceId}}"
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceName\": \"Trám răng\",\n  \"description\": \"\",\n  \"price\": 350000,\n  \"durationMinutes\": 30,\n  \"status\": \"kich_hoat\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenAdmin}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "5. Lịch làm việc (chủ phòng khám)",
+      "item": [
+        {
+          "name": "Xem lịch",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/lich-lam-viec?tuNgay={{fromDate}}&denNgay={{toDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lich-lam-viec"
+              ],
+              "query": [
+                {
+                  "key": "tuNgay",
+                  "value": "{{fromDate}}"
+                },
+                {
+                  "key": "denNgay",
+                  "value": "{{toDate}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "const v = r.result && r.result[0] && r.result[0].scheduleId;",
+                  "if (v !== undefined && v !== null) pm.collectionVariables.set('editScheduleId', v);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lưu lưới tuần",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/lich-lam-viec/tuan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lich-lam-viec",
+                "tuan"
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromDate\": \"{{fromDate}}\",\n  \"upserts\": [\n    {\n      \"doctorId\": {{doctorId}},\n      \"workDate\": \"{{fromDate}}\",\n      \"startTime\": \"08:00:00\",\n      \"endTime\": \"17:00:00\",\n      \"status\": \"lam_viec\",\n      \"note\": \"\"\n    }\n  ],\n  \"deletes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "fromDate phải là thứ Hai. deletes: [{\"doctorId\":1,\"workDate\":\"...\"}]."
+          }
+        },
+        {
+          "name": "Sao chép tuần trước",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/lich-lam-viec/sao-chep-tuan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lich-lam-viec",
+                "sao-chep-tuan"
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromDate\": \"{{fromDate}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Đổi / chuyển nghỉ một buổi",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/lich-lam-viec/{{editScheduleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lich-lam-viec",
+                "{{editScheduleId}}"
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startTime\": \"08:00:00\",\n  \"endTime\": \"12:00:00\",\n  \"status\": \"lam_viec\",\n  \"note\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Trả danh sách lịch hẹn bị ảnh hưởng. status: lam_viec | nghi."
+          }
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenAdmin}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "6. Đặt lịch (bệnh nhân)",
+      "item": [
+        {
+          "name": "Khung trống theo ngày",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/dat-lich/khung-trong?ngay={{examinedAt}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dat-lich",
+                "khung-trong"
+              ],
+              "query": [
+                {
+                  "key": "ngay",
+                  "value": "{{examinedAt}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "for (const d of r.result || []) {",
+                  "  const k = d.slots.find(s => s.available);",
+                  "  if (k) {",
+                  "    pm.collectionVariables.set('scheduleId', d.scheduleId);",
+                  "    pm.collectionVariables.set('appointmentTime', k.time);",
+                  "    break;",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Người khám của tôi",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/me/benh-nhan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "benh-nhan"
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "const v = r.result && r.result[0] && r.result[0].patientId;",
+                  "if (v !== undefined && v !== null) pm.collectionVariables.set('patientId', v);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đặt lịch (người khám có sẵn)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/lich-hen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lich-hen"
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": {{patientId}},\n  \"scheduleId\": {{scheduleId}},\n  \"appointmentTime\": \"{{appointmentTime}}\",\n  \"reason\": \"Đau răng\",\n  \"serviceIds\": [],\n  \"medicalHistories\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Chạy \"Khung trống\" và \"Người khám của tôi\" trước."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "const v = r.result && r.result.appointmentId;",
+                  "if (v !== undefined && v !== null) pm.collectionVariables.set('appointmentId', v);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đặt lịch (người khám mới)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/lich-hen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lich-hen"
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newPatient\": {\n    \"fullName\": \"Người Khám Mới\",\n    \"dateOfBirth\": \"1995-01-15\",\n    \"gender\": \"Nam\",\n    \"address\": \"\",\n    \"relationship\": \"khac\"\n  },\n  \"scheduleId\": {{scheduleId}},\n  \"appointmentTime\": \"{{appointmentTime}}\",\n  \"reason\": \"Khám tổng quát\",\n  \"medicalHistories\": [\n    { \"historyType\": \"di_ung\", \"historyName\": \"Penicillin\" }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Chạy lại \"Khung trống\" để lấy khung mới trước khi gửi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "const v = r.result && r.result.appointmentId;",
+                  "if (v !== undefined && v !== null) pm.collectionVariables.set('appointmentId', v);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lịch khám của tôi",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/me/lich-hen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "lich-hen"
+              ]
+            },
+            "header": []
+          }
+        },
+        {
+          "name": "Hủy lịch",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/lich-hen/{{appointmentId}}/huy",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lich-hen",
+                "{{appointmentId}}",
+                "huy"
+              ]
+            },
+            "header": []
+          }
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenPatient}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "7. Tiếp nhận (nhân viên)",
+      "item": [
+        {
+          "name": "Lịch hẹn trong ngày",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/tiep-nhan?ngay={{ngayTiepNhan}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tiep-nhan"
+              ],
+              "query": [
+                {
+                  "key": "ngay",
+                  "value": "{{ngayTiepNhan}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "const v = (r.result || []).filter(a => a.status === 'da_dat').map(a => a.appointmentId)[0];",
+                  "if (v !== undefined && v !== null) pm.collectionVariables.set('appointmentId', v);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo hồ sơ khám",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/ho-so-kham",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ho-so-kham"
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointmentId\": {{appointmentId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Chỉ nhận lịch da_dat của HÔM NAY."
+          }
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenStaff}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "8. Khám (bác sĩ)",
+      "item": [
+        {
+          "name": "Hàng chờ của tôi",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/bac-si/me/hang-cho?ngay={{ngayTiepNhan}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bac-si",
+                "me",
+                "hang-cho"
+              ],
+              "query": [
+                {
+                  "key": "ngay",
+                  "value": "{{ngayTiepNhan}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "const v = (r.result || []).filter(a => a.status !== 'hoan_thanh').map(a => a.appointmentId)[0];",
+                  "if (v !== undefined && v !== null) pm.collectionVariables.set('appointmentId', v);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bắt đầu khám",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/lich-hen/{{appointmentId}}/trang-thai",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lich-hen",
+                "{{appointmentId}}",
+                "trang-thai"
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"dang_kham\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Hoàn thành",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/lich-hen/{{appointmentId}}/trang-thai",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lich-hen",
+                "{{appointmentId}}",
+                "trang-thai"
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"hoan_thanh\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenDoctor}}",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ]
+}

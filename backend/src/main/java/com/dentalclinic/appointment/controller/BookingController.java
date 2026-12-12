@@ -30,8 +30,9 @@ public class BookingController {
     private final SlotService slotService;
     private final BookingService bookingService;
 
+    // Nhân viên cũng xem được khung trống để đặt hộ bệnh nhân
     @GetMapping("/dat-lich/khung-trong")
-    @PreAuthorize("hasRole('BENH_NHAN')")
+    @PreAuthorize("hasAnyRole('BENH_NHAN', 'NHAN_VIEN')")
     public ApiResponse<List<DoctorSlotsDto>> freeSlots(
             @RequestParam(name = "ngay") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(name = "maBacSi", required = false) Integer doctorId) {
@@ -42,6 +43,13 @@ public class BookingController {
     @PreAuthorize("hasRole('BENH_NHAN')")
     public ApiResponse<List<PatientDto>> myPatients(@AuthenticationPrincipal UserPrincipal user) {
         return ApiResponse.success(bookingService.myPatients(user));
+    }
+
+    @PostMapping("/tiep-nhan/lich-hen")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('NHAN_VIEN')")
+    public ApiResponse<AppointmentDto> bookForPatient(@Valid @RequestBody BookingRequest request) {
+        return ApiResponse.success(bookingService.bookForPatient(request));
     }
 
     @PostMapping("/lich-hen")

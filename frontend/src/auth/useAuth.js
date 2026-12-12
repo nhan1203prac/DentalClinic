@@ -1,7 +1,7 @@
 import { useDispatch, useSelector } from 'react-redux'
-import { login, logout, selectInitializing, selectUser } from '../store/authSlice'
+import { login, logout, selectInitializing, selectUser, updateProfile } from '../store/authSlice'
 
-// Trả { user, initializing, login(body), logout() }; login/logout trả Promise, lỗi là ApiError
+// Trả { user, initializing, login(body), logout(), updateProfile(body) }; login/logout trả Promise, lỗi là ApiError
 export function useAuth() {
   const dispatch = useDispatch()
   const user = useSelector(selectUser)
@@ -11,5 +11,6 @@ export function useAuth() {
     initializing,
     login: (body) => dispatch(login(body)),
     logout: () => dispatch(logout()),
+    updateProfile: (body) => dispatch(updateProfile(body)),
   }
 }

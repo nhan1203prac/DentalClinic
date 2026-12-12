@@ -1,13 +1,15 @@
-import { Button, Dropdown, Layout, Menu, Space, Typography } from 'antd'
-import { LogoutOutlined, MedicineBoxOutlined, UserOutlined } from '@ant-design/icons'
+import { Button, Dropdown, Layout, Menu, Space } from 'antd'
+import { LogoutOutlined, UserOutlined } from '@ant-design/icons'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import { Brand } from '../components/Brand'
 import { ROLE_LABELS } from './appMenu'
 
 const NAV_ITEMS = [
   { key: '/', label: <Link to="/">Trang chủ</Link> },
   { key: '/bac-si', label: <Link to="/bac-si">Bác sĩ</Link> },
   { key: '/dich-vu', label: <Link to="/dich-vu">Dịch vụ và bảng giá</Link> },
+  { key: '/phong-kham', label: <Link to="/phong-kham">Thông tin phòng khám</Link> },
 ]
 
 export function PublicLayout() {
@@ -22,11 +24,8 @@ export function PublicLayout() {
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Layout.Header style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '0 16px', background: '#fff' }}>
-        <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
-          <MedicineBoxOutlined style={{ fontSize: 24, color: '#1677ff' }} />
-          <Typography.Text strong style={{ fontSize: 18 }}>Nha khoa</Typography.Text>
-        </Link>
+      <Layout.Header style={{ display: 'flex', alignItems: 'center', gap: 16, borderBottom: '1px solid #e4ded1' }}>
+        <Link to="/"><Brand /></Link>
         <Menu
           mode="horizontal"
           items={NAV_ITEMS}
@@ -62,7 +61,7 @@ export function PublicLayout() {
       <Layout.Content style={{ padding: '24px 16px', maxWidth: 1200, width: '100%', margin: '0 auto' }}>
         <Outlet />
       </Layout.Content>
-      <Layout.Footer style={{ textAlign: 'center' }}>Phòng khám nha khoa · Đồ án tốt nghiệp</Layout.Footer>
+      <Layout.Footer style={{ background: 'transparent', color: '#6b7672', fontSize: 13 }}>Phòng khám nha khoa · Đồ án tốt nghiệp</Layout.Footer>
     </Layout>
   )
 }

@@ -83,7 +83,7 @@ export function MyAppointmentsPage() {
       responsive: ['md'],
       render: (_, a) => (
         <>
-          {a.services.map((name) => <Tag key={name}>{name}</Tag>)}
+          {a.services.map((name, index) => <Tag key={`${name}-${index}`}>{name}</Tag>)}
           {a.reason && <div><Typography.Text type="secondary">{a.reason}</Typography.Text></div>}
           {!a.reason && a.services.length === 0 && '—'}
         </>

@@ -91,3 +91,9 @@ export async function request(config) {
   const res = await http.request(config)
   return res.data.result
 }
+
+// Tải file (blob) có kèm token, dùng để mở tài liệu gốc trong tab mới
+export async function requestBlob(config) {
+  const res = await http.request({ ...config, responseType: 'blob' })
+  return res.data
+}
