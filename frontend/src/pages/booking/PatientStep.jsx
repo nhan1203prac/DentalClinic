@@ -8,7 +8,8 @@ const NEW = 'new'
 // Bước 1: chọn người khám có sẵn hoặc nhập người khám mới (BR-03)
 export function PatientStep({ patients, draft, onNext }) {
   const [form] = Form.useForm()
-  const initial = draft.patientId ?? (draft.newPatient || patients.length === 0 ? NEW : patients[0]?.patientId)
+  const known = patients.some((x) => x.patientId === draft.patientId) ? draft.patientId : null
+  const initial = known ?? (draft.newPatient || patients.length === 0 ? NEW : patients[0]?.patientId)
   const [selected, setSelected] = useState(initial)
 
   async function next() {

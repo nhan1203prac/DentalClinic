@@ -28,6 +28,9 @@ public class Staff extends AuditableEntity {
     @Column(name = "ngay_vao_lam")
     private LocalDate hireDate;
 
+    @Column(name = "anh_dai_dien", length = 255)
+    private String avatarUrl;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "trang_thai_lam_viec", nullable = false, length = 20)
     private EmploymentStatus employmentStatus = EmploymentStatus.dang_lam;

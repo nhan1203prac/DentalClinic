@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Alert, Button, Card, Descriptions, Form, Input, Space, Tag, message } from 'antd'
 import { useAuth } from '../../auth/useAuth'
 import { authApi } from '../../api/auth'
+import { AvatarUpload } from '../../components/AvatarUpload'
 import { ROLE_LABELS } from '../../layouts/appMenu'
 import { applyFieldErrors, errorMessage } from '../../utils/formErrors'
 
@@ -9,11 +10,15 @@ const PHONE_RULES = [
   { required: true, message: 'Vui lòng nhập số điện thoại' },
   { pattern: /^[0-9]{9,15}$/, message: 'Số điện thoại gồm 9 đến 15 chữ số' },
 ]
-const EMAIL_RULES = [{ type: 'email', message: 'Email không hợp lệ' }, { max: 100, message: 'Tối đa 100 ký tự' }]
+const EMAIL_RULES = [
+  { required: true, message: 'Vui lòng nhập email' },
+  { type: 'email', message: 'Email không hợp lệ' }, { max: 100, message: 'Tối đa 100 ký tự' },
+]
 
 // Thông tin tài khoản của chính người đăng nhập: xem, sửa số điện thoại và email (BR-02), đổi mật khẩu
 export function ProfilePage() {
-  const { user, updateProfile } = useAuth()
+  const { user, updateProfile, updateAvatar } = useAuth()
+  const hasAvatar = user.role === 'bac_si' || user.role === 'nhan_vien'
   const [contactForm] = Form.useForm()
   const [passwordForm] = Form.useForm()
   const [savingContact, setSavingContact] = useState(false)
@@ -25,14 +30,26 @@ export function ProfilePage() {
     setSavingContact(true)
     setContactError(null)
     try {
-      await updateProfile({ phone: values.phone.trim(), email: values.email?.trim() || null })
+      await updateProfile({ phone: values.phone.trim(), email: values.email.trim() })
       message.success('Đã cập nhật thông tin liên lạc')
     } catch (e) {
-      if (!applyFieldErrors(contactForm, e)) {
+      if (e.code === 'EMAIL_ALREADY_EXISTS') {
+        contactForm.setFields([{ name: 'email', errors: [e.message] }])
+      } else if (!applyFieldErrors(contactForm, e)) {
         setContactError(errorMessage(e))
       }
     } finally {
       setSavingContact(false)
+    }
+  }
+
+  // Lưu ngay khi tải ảnh lên hoặc xóa ảnh
+  async function saveAvatar(avatarUrl) {
+    try {
+      await updateAvatar(avatarUrl)
+      message.success(avatarUrl ? 'Đã đổi ảnh đại diện' : 'Đã xóa ảnh đại diện')
+    } catch (e) {
+      message.error(errorMessage(e))
     }
   }
 
@@ -54,6 +71,12 @@ export function ProfilePage() {
 
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%', maxWidth: 640 }}>
+      {hasAvatar && (
+        <Card title="Ảnh đại diện">
+          <AvatarUpload value={user.avatarUrl} onChange={saveAvatar} />
+        </Card>
+      )}
+
       <Card title="Thông tin tài khoản">
         <Descriptions column={1} size="small" style={{ marginBottom: 16 }}>
           <Descriptions.Item label="Tên đăng nhập">{user.username}</Descriptions.Item>

@@ -1,13 +1,17 @@
 package com.dentalclinic.examination.service;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.dentalclinic.appointment.dto.MedicalHistoryRequest;
@@ -39,7 +43,9 @@ import com.dentalclinic.treatment.entity.TreatmentStep;
 import com.dentalclinic.treatment.service.StepProgressService;
 import com.dentalclinic.treatment.service.TreatmentPlanService;
 
-// Màn khám của bác sĩ (BR-33, BR-34). Bác sĩ chỉ xem hồ sơ lượt của mình và chỉ sửa khi lượt đang khám.
+// Màn khám của bác sĩ (BR-33, BR-34). Bác sĩ chỉ xem hồ sơ lượt của mình; sửa đầy đủ khi lượt đang khám,
+// sau khi hoàn thành chỉ sửa được phần ghi chép trong ngày khám.
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ExamService {
@@ -52,6 +58,7 @@ public class ExamService {
     private final ToothRecordRepository toothRecordRepository;
     private final StepProgressService stepProgressService;
     private final TreatmentPlanService treatmentPlanService;
+    private final Clock clock;
 
     @Transactional(readOnly = true)
     public ExamDto get(Integer examRecordId, UserPrincipal user) {
@@ -61,7 +68,12 @@ public class ExamService {
     @Transactional
     public ExamDto update(Integer examRecordId, ExamUpdateRequest request, UserPrincipal user) {
         ExamRecord record = findOwnRecord(examRecordId, user);
-        checkEditable(record.getAppointment());
+        checkWritable(record, user);
+        // Đã hoàn thành thì hồ sơ phải luôn còn chẩn đoán
+        if (record.getAppointment().getStatus() == AppointmentStatus.hoan_thanh
+                && blankToNull(request.getDiagnosis()) == null) {
+            throw new AppException(ResponseCode.BAD_REQUEST, "Hồ sơ đã hoàn thành không được bỏ trống chẩn đoán");
+        }
         record.setSymptoms(blankToNull(request.getSymptoms()));
         record.setDiagnosis(blankToNull(request.getDiagnosis()));
         record.setTreatmentContent(blankToNull(request.getTreatmentContent()));
@@ -77,7 +89,8 @@ public class ExamService {
                 .filter(r -> isOwn(r.getAppointment(), user))
                 .orElseThrow(() -> new AppException(ResponseCode.EXAM_RECORD_NOT_FOUND));
         Appointment appointment = record.getAppointment();
-        checkEditable(appointment);
+        checkWritable(record, user);
+        boolean correcting = appointment.getStatus() == AppointmentStatus.hoan_thanh;
 
         List<AppointmentDetail> current = new ArrayList<>(detailsOf(appointmentId));
         Map<Integer, AppointmentDetail> existing = current.stream()
@@ -90,8 +103,18 @@ public class ExamService {
                 if (detail == null) {
                     throw new AppException(ResponseCode.BAD_REQUEST, "Dòng dịch vụ không thuộc lượt khám này");
                 }
+                if (correcting) {
+                    checkOnlyNotes(detail, item);
+                }
+            } else if (correcting) {
+                throw new AppException(ResponseCode.BAD_REQUEST, "Lượt đã hoàn thành không thêm được dịch vụ");
             } else {
                 detail = newDetail(appointment, item);
+            }
+            if (correcting) {
+                detail.setToothNumber(item.getToothNumber());
+                detail.setNote(blankToNull(item.getNote()));
+                continue;
             }
             linkStep(detail, item.getStepId(), appointment, current);
             detail.setStatus(item.getStatus());
@@ -110,7 +133,7 @@ public class ExamService {
     @Transactional
     public ExamDto saveTeeth(Integer examRecordId, ToothChartRequest request, UserPrincipal user) {
         ExamRecord record = findOwnRecord(examRecordId, user);
-        checkEditable(record.getAppointment());
+        checkWritable(record, user);
 
         Map<Short, ToothChartRequest.Item> wanted = new LinkedHashMap<>();
         for (ToothChartRequest.Item item : request.getTeeth()) {
@@ -221,9 +244,30 @@ public class ExamService {
         return appointment.getWorkSchedule().getDoctor().getAccount().getAccountId().equals(user.getAccountId());
     }
 
-    private static void checkEditable(Appointment appointment) {
-        if (appointment.getStatus() != AppointmentStatus.dang_kham) {
+    private void checkWritable(ExamRecord record, UserPrincipal user) {
+        Appointment appointment = record.getAppointment();
+        if (appointment.getStatus() == AppointmentStatus.dang_kham) {
+            return;
+        }
+        if (!isCorrectable(appointment)) {
             throw new AppException(ResponseCode.EXAM_NOT_EDITABLE);
+        }
+        // CSDL không lưu lịch sử sửa nên ghi log
+        log.info("Sửa hồ sơ khám {} sau khi hoàn thành, tài khoản {}", record.getExamRecordId(), user.getAccountId());
+    }
+
+    // BR-33: hồ sơ đã hoàn thành chỉ sửa được trong ngày khám
+    private boolean isCorrectable(Appointment appointment) {
+        return appointment.getStatus() == AppointmentStatus.hoan_thanh
+                && appointment.getWorkSchedule().getWorkDate().equals(LocalDate.now(clock));
+    }
+
+    // Kết quả và bước ảnh hưởng tới lộ trình, thống kê nên không đổi sau khi hoàn thành
+    private static void checkOnlyNotes(AppointmentDetail detail, AppointmentDetailsRequest.Item item) {
+        Integer stepId = stepIdOf(detail.getStep());
+        if (item.getStatus() != detail.getStatus()
+                || (item.getStepId() != null && !Objects.equals(item.getStepId(), stepId))) {
+            throw new AppException(ResponseCode.BAD_REQUEST, "Lượt đã hoàn thành chỉ sửa được số răng và ghi chú dịch vụ");
         }
     }
 
@@ -254,7 +298,8 @@ public class ExamService {
                 .map(t -> new ExamDto.Tooth(t.getToothNumber(), t.getCondition().name(), t.getNote()))
                 .toList();
         return new ExamDto(record.getExamRecordId(), a.getAppointmentId(), record.getQueueNumber(),
-                a.getWorkSchedule().getWorkDate(), a.getAppointmentTime(), a.getStatus().name(), a.getReason(),
+                a.getWorkSchedule().getWorkDate(), a.getAppointmentTime(), a.getStatus().name(),
+                isCorrectable(a), a.getReason(),
                 p.getPatientId(), p.getFullName(), p.getDateOfBirth(), p.getGender(), p.getAddress(), histories,
                 record.getSymptoms(), record.getDiagnosis(), record.getTreatmentContent(), record.getNote(), details,
                 teeth, previousTeethOf(a), treatmentPlanService.plansOf(p.getPatientId()));

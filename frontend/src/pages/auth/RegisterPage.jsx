@@ -22,6 +22,8 @@ export function RegisterPage() {
     } catch (e) {
       if (e instanceof ApiError && e.code === 'USERNAME_ALREADY_EXISTS') {
         form.setFields([{ name: 'username', errors: [e.message] }])
+      } else if (e instanceof ApiError && e.code === 'EMAIL_ALREADY_EXISTS') {
+        form.setFields([{ name: 'email', errors: [e.message] }])
       } else if (!applyFieldErrors(form, e)) {
         setError(errorMessage(e))
       }
@@ -76,7 +78,7 @@ export function RegisterPage() {
         >
           <Input inputMode="tel" autoComplete="tel" />
         </Form.Item>
-        <Form.Item name="email" label="Email (không bắt buộc)" rules={[{ type: 'email', message: 'Email không hợp lệ' }, { max: 100 }]}>
+        <Form.Item name="email" label="Email" rules={[{ required: true, message: 'Nhập email' }, { type: 'email', message: 'Email không hợp lệ' }, { max: 100 }]}>
           <Input autoComplete="email" />
         </Form.Item>
         <Button type="primary" htmlType="submit" block loading={submitting}>Đăng ký</Button>

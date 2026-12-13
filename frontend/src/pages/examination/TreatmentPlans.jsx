@@ -31,8 +31,14 @@ export function TreatmentPlans({ patientId, plans, editable, linkedStepIds, onPl
   }
 
   function stepActions(plan, step) {
-    if (!editable || plan.status === 'hoan_thanh' || step.status === 'da_thuc_hien') {
+    if (!editable || step.status === 'da_thuc_hien') {
       return []
+    }
+    // Lộ trình đã hoàn thành: chỉ khôi phục bước đã hủy (lộ trình tự mở lại, BR-46)
+    if (plan.status === 'hoan_thanh') {
+      return step.status === 'huy'
+        ? [<Button key="restore" type="link" size="small" disabled={busy} onClick={() => manage.onRestoreStep(step)}>Khôi phục</Button>]
+        : []
     }
     const actions = []
     if (isPerformable(plan, step)) {
@@ -116,7 +122,8 @@ export function TreatmentPlans({ patientId, plans, editable, linkedStepIds, onPl
             </List.Item>
           )}
         />
-        {editable && plan.status !== 'hoan_thanh' && (
+        {/* thêm bước vào lộ trình đã hoàn thành thì lộ trình mở lại */}
+        {editable && (
           <Button icon={<PlusOutlined />} onClick={() => setDialog({ type: 'addStep', plan })}>Thêm bước</Button>
         )}
       </Card>

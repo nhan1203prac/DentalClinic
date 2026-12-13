@@ -9,6 +9,9 @@ import com.dentalclinic.account.dto.LoginRequest;
 import com.dentalclinic.account.dto.AccountDto;
 import com.dentalclinic.account.dto.TokenResponse;
 import com.dentalclinic.account.service.AuthService;
+import com.dentalclinic.account.service.PasswordResetService;
+import com.dentalclinic.account.dto.ForgotPasswordRequest;
+import com.dentalclinic.account.dto.ResetPasswordRequest;
 import jakarta.validation.Valid;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +39,7 @@ public class AuthController {
 
     private final AuthService authService;
     private final JwtService jwtService;
+    private final PasswordResetService passwordResetService;
 
     @Value("${app.jwt.cookie-secure}")
     private boolean cookieSecure;
@@ -61,6 +65,18 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Void>> logout() {
         return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO).toString())
                 .body(ApiResponse.success());
+    }
+
+    @PostMapping("/quen-mat-khau")
+    public ApiResponse<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        passwordResetService.request(request.getEmail());
+        return ApiResponse.success();
+    }
+
+    @PostMapping("/dat-lai-mat-khau")
+    public ApiResponse<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordResetService.reset(request.getToken(), request.getNewPassword());
+        return ApiResponse.success();
     }
 
     @GetMapping("/me")

@@ -13,6 +13,18 @@ import org.springframework.stereotype.Component;
 public class CloudinaryProperties {
     private String cloudName = "";
 
+    // Rỗng -> null (xóa ảnh); có giá trị thì phải là link Cloudinary của phòng khám
+    public String normalizeAvatar(String url) {
+        if (url == null || url.isBlank()) {
+            return null;
+        }
+        String trimmed = url.trim();
+        if (!isValidImageUrl(trimmed)) {
+            throw new AppException(ResponseCode.INVALID_AVATAR_URL);
+        }
+        return trimmed;
+    }
+
     // Link hợp lệ: https://res.cloudinary.com/<cloud-name>/...
     public boolean isValidImageUrl(String url) {
         if (cloudName == null || cloudName.isBlank()) {

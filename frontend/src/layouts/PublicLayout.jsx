@@ -1,4 +1,4 @@
-import { Button, Dropdown, Layout, Menu, Space } from 'antd'
+import { Avatar, Button, Dropdown, Layout, Menu, Space } from 'antd'
 import { LogoutOutlined, UserOutlined } from '@ant-design/icons'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
@@ -49,7 +49,7 @@ export function PublicLayout() {
               ],
             }}
           >
-            <Button icon={<UserOutlined />}>{user.username} ({ROLE_LABELS[user.role]})</Button>
+            <Button icon={user.avatarUrl ? <Avatar size={22} src={user.avatarUrl} /> : <UserOutlined />}>{user.username} ({ROLE_LABELS[user.role]})</Button>
           </Dropdown>
         ) : (
           <Space>

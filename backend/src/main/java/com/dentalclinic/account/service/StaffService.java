@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.dentalclinic.common.AppException;
+import com.dentalclinic.common.CloudinaryProperties;
 import com.dentalclinic.common.ResponseCode;
 import com.dentalclinic.account.dto.StaffUpdateRequest;
 import com.dentalclinic.account.dto.StaffDto;
@@ -18,6 +19,7 @@ import com.dentalclinic.account.repository.StaffRepository;
 public class StaffService {
     private final StaffRepository staffRepository;
     private final AccountService accountService;
+    private final CloudinaryProperties cloudinaryProperties;
 
     // Lấy tài khoản qua quan hệ lazy nên cần transaction
     @Transactional(readOnly = true)
@@ -32,6 +34,7 @@ public class StaffService {
         staff.setAccount(accountService.create(request, Role.nhan_vien));
         staff.setFullName(request.getFullName().trim());
         staff.setHireDate(request.getHireDate());
+        staff.setAvatarUrl(cloudinaryProperties.normalizeAvatar(request.getAvatarUrl()));
         return StaffDto.of(staffRepository.save(staff));
     }
 
@@ -41,6 +44,7 @@ public class StaffService {
                 .orElseThrow(() -> new AppException(ResponseCode.STAFF_NOT_FOUND));
         staff.setFullName(request.getFullName().trim());
         staff.setHireDate(request.getHireDate());
+        staff.setAvatarUrl(cloudinaryProperties.normalizeAvatar(request.getAvatarUrl()));
         staff.setEmploymentStatus(request.getEmploymentStatus());
         accountService.applyContact(staff.getAccount(), request);
         return StaffDto.of(staff);

@@ -58,6 +58,7 @@ class NotificationMailerTest {
         account.setEmail("bn@example.com");
         Patient patient = new Patient();
         patient.setAccount(account);
+        patient.setPatientId(4);
 
         TreatmentPlan plan = new TreatmentPlan();
         plan.setPatient(patient);
@@ -72,6 +73,7 @@ class NotificationMailerTest {
 
         Appointment appointment = new Appointment();
         appointment.setPatient(patient);
+        appointment.setAppointmentId(9);
         cancelled = new Notification();
         cancelled.setNotificationId(2);
         cancelled.setNotificationType(NotificationType.huy_lich);
@@ -88,7 +90,7 @@ class NotificationMailerTest {
         assertEquals("bn@example.com", message.getValue().getAllRecipients()[0].toString());
         assertEquals("[Phòng khám nha khoa] Nhắc tái khám", message.getValue().getSubject());
         assertTrue(mailer.body(reminder).contains("http://localhost:5173/app/dat-lich?buoc=7"));
-        assertTrue(mailer.body(cancelled).contains("http://localhost:5173/app/dat-lich\n"));
+        assertTrue(mailer.body(cancelled).contains("http://localhost:5173/app/dat-lich?nguoi=4\n"));
     }
 
     @Test
@@ -99,7 +101,7 @@ class NotificationMailerTest {
         booked.setContent("Đã đặt lịch khám");
 
         assertEquals("[Phòng khám nha khoa] Xác nhận đặt lịch khám", NotificationMailer.subject(booked));
-        assertTrue(mailer.body(booked).contains("http://localhost:5173/app/lich-kham"));
+        assertTrue(mailer.body(booked).contains("http://localhost:5173/app/lich-kham?lich=9"));
     }
 
     @Test

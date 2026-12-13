@@ -20,6 +20,9 @@ public class StaffUpdateRequest extends ContactRequest {
 
     private LocalDate hireDate;
 
+    // Link ảnh Cloudinary do frontend tải lên; để trống = không có ảnh
+    private String avatarUrl;
+
     @NotNull(message = "Trạng thái làm việc không được để trống")
     private EmploymentStatus employmentStatus;
 }

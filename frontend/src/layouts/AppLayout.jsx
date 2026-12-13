@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Button, Dropdown, Layout, Menu, Space, Tag } from 'antd'
+import { Avatar, Button, Dropdown, Layout, Menu, Space, Tag } from 'antd'
 import { HomeOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
@@ -50,7 +50,7 @@ export function AppLayout() {
                 ],
               }}
             >
-              <Button icon={<UserOutlined />}>{user.username}</Button>
+              <Button icon={user.avatarUrl ? <Avatar size={22} src={user.avatarUrl} /> : <UserOutlined />}>{user.username}</Button>
             </Dropdown>
           </Space>
         </Layout.Header>

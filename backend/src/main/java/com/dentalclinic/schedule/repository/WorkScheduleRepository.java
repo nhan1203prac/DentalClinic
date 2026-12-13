@@ -29,6 +29,10 @@ public interface WorkScheduleRepository extends JpaRepository<WorkSchedule, Inte
             order by b.fullName""")
     List<WorkSchedule> findWorkingOn(@Param("date") LocalDate date, @Param("doctorId") Integer doctorId);
 
+    // Khóa buổi khi đổi lịch để không đụng với tiếp nhận hoặc bắt đầu khám đang diễn ra
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<WorkSchedule> findWithLockByScheduleId(Integer scheduleId);
+
     // Khóa buổi làm việc của một lịch hẹn (SELECT ... FOR UPDATE) để cấp số thứ tự lần lượt (BR-30)
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""

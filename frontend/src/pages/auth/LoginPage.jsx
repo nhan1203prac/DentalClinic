@@ -40,6 +40,9 @@ export function LoginPage() {
         <Form.Item name="password" label="Mật khẩu" rules={[{ required: true, message: 'Nhập mật khẩu' }]}>
           <Input.Password autoComplete="current-password" />
         </Form.Item>
+        <Typography.Paragraph style={{ textAlign: 'right', marginTop: -12 }}>
+          <Link to="/quen-mat-khau">Quên mật khẩu?</Link>
+        </Typography.Paragraph>
         <Button type="primary" htmlType="submit" block loading={submitting}>Đăng nhập</Button>
       </Form>
       <Typography.Paragraph style={{ marginTop: 16, marginBottom: 0, textAlign: 'center' }}>

@@ -9,7 +9,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -69,7 +72,8 @@ class ExamServiceTest {
         toothRecordRepository = mock(ToothRecordRepository.class);
         service = new ExamService(examRecordRepository, mock(AppointmentRepository.class), detailRepository,
                 dentalServiceRepository, medicalHistoryRepository, mock(PatientRepository.class),
-                toothRecordRepository, mock(StepProgressService.class), mock(TreatmentPlanService.class));
+                toothRecordRepository, mock(StepProgressService.class), mock(TreatmentPlanService.class),
+                Clock.fixed(Instant.parse("2026-11-30T03:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh")));
 
         Account account = new Account();
         account.setAccountId(3);
@@ -136,8 +140,36 @@ class ExamServiceTest {
     }
 
     @Test
+    void correctsNotesOfACompletedExamOnTheSameDay() {
+        appointment.setStatus(AppointmentStatus.hoan_thanh);
+        registered.setStatus(DetailStatus.da_thuc_hien);
+        ExamUpdateRequest notes = new ExamUpdateRequest();
+        notes.setDiagnosis("Sâu răng 46");
+
+        assertEquals("Sâu răng 46", service.update(8, notes, DOCTOR).getDiagnosis());
+        service.saveDetails(1, request(20, null, DetailStatus.da_thuc_hien, 46), DOCTOR);
+        assertEquals((short) 46, registered.getToothNumber());
+
+        // đổi kết quả hoặc thêm dịch vụ thì bị chặn
+        assertEquals(ResponseCode.BAD_REQUEST,
+                codeOf(() -> service.saveDetails(1, request(20, null, DetailStatus.khong_thuc_hien, 46), DOCTOR)));
+        assertEquals(ResponseCode.BAD_REQUEST,
+                codeOf(() -> service.saveDetails(1, request(null, 1, DetailStatus.da_thuc_hien, 46), DOCTOR)));
+        assertEquals(ResponseCode.BAD_REQUEST, codeOf(() -> service.update(8, new ExamUpdateRequest(), DOCTOR)));
+    }
+
+    @Test
+    void locksACompletedExamAfterTheExamDay() {
+        appointment.setStatus(AppointmentStatus.hoan_thanh);
+        appointment.getWorkSchedule().setWorkDate(LocalDate.of(2026, 11, 29));
+
+        assertEquals(ResponseCode.EXAM_NOT_EDITABLE,
+                codeOf(() -> service.update(8, new ExamUpdateRequest(), DOCTOR)));
+    }
+
+    @Test
     void editsOnlyWhileInProgress() {
-        for (AppointmentStatus status : List.of(AppointmentStatus.da_den, AppointmentStatus.hoan_thanh)) {
+        for (AppointmentStatus status : List.of(AppointmentStatus.da_den, AppointmentStatus.da_huy)) {
             appointment.setStatus(status);
             assertEquals(ResponseCode.EXAM_NOT_EDITABLE,
                     codeOf(() -> service.update(8, new ExamUpdateRequest(), DOCTOR)));
@@ -145,6 +177,7 @@ class ExamServiceTest {
                     codeOf(() -> service.saveDetails(1, request(20, null, DetailStatus.da_thuc_hien, null), DOCTOR)));
         }
         // vẫn xem được sau khi hoàn thành
+        appointment.setStatus(AppointmentStatus.hoan_thanh);
         assertEquals("hoan_thanh", service.get(8, DOCTOR).getStatus());
     }
 
@@ -237,7 +270,7 @@ class ExamServiceTest {
                 codeOf(() -> service.saveTeeth(8, chart(30, ToothCondition.sau_rang), DOCTOR)));
         assertEquals(ResponseCode.BAD_REQUEST, codeOf(() -> service.saveTeeth(8,
                 chart(36, ToothCondition.sau_rang, 36, ToothCondition.da_tram), DOCTOR)));
-        appointment.setStatus(AppointmentStatus.hoan_thanh);
+        appointment.setStatus(AppointmentStatus.da_huy);
         assertEquals(ResponseCode.EXAM_NOT_EDITABLE, codeOf(() -> service.saveTeeth(8, chart(), DOCTOR)));
         verify(toothRecordRepository, never()).save(any());
         verify(toothRecordRepository, never()).delete(any());

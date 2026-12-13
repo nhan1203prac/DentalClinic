@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { Alert, Collapse, Skeleton } from 'antd'
 import { recordApi } from '../../api/recordApi'
 import { errorMessage } from '../../utils/formErrors'
-import { RecordView } from '../record/RecordView'
+import { VisitList } from '../record/VisitList'
 
-// Hồ sơ và các lần khám trước của người đang khám; chỉ tải khi bác sĩ mở ra
-export function PreviousVisits({ patientId }) {
+// Các lần khám trước của người đang khám; chỉ tải khi bác sĩ mở ra.
+// Tiền sử, sơ đồ răng và lộ trình đã có sẵn trên trang khám
+export function PreviousVisits({ patientId, currentExamId }) {
   const [state, setState] = useState({ loaded: false, record: null, error: null })
 
   async function load() {
@@ -26,11 +27,11 @@ export function PreviousVisits({ patientId }) {
       items={[
         {
           key: 'record',
-          label: 'Hồ sơ và các lần khám trước',
+          label: 'Các lần khám trước',
           children: state.error ? (
             <Alert type="error" showIcon message={state.error} />
           ) : state.record ? (
-            <RecordView record={state.record} showInfo={false} />
+            <VisitList visits={state.record.visits.filter((v) => v.examRecordId !== currentExamId)} compact />
           ) : (
             <Skeleton active />
           ),

@@ -15,9 +15,15 @@ public class AccountDto {
     private final String email;
     private final Role role;
     private final AccountStatus status;
+    // Chỉ bác sĩ và nhân viên có ảnh
+    private final String avatarUrl;
 
     public static AccountDto of(Account account) {
+        return of(account, null);
+    }
+
+    public static AccountDto of(Account account, String avatarUrl) {
         return new AccountDto(account.getAccountId(), account.getUsername(), account.getPhone(),
-                account.getEmail(), account.getRole(), account.getStatus());
+                account.getEmail(), account.getRole(), account.getStatus(), avatarUrl);
     }
 }

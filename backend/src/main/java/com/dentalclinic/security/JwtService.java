@@ -6,7 +6,10 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.util.Base64;
 import java.util.Date;
 import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,6 +21,9 @@ public class JwtService {
     private static final String TOKEN_TYPE_CLAIM = "typ";
     private static final String ACCESS = "access";
     private static final String REFRESH = "refresh";
+    private static final String RESET = "reset";
+    private static final String PASSWORD_CLAIM = "pwd";
+    private static final Duration RESET_TTL = Duration.ofMinutes(15);
 
     private final String secret;
     private final Duration accessTtl;
@@ -48,6 +54,46 @@ public class JwtService {
 
     public String createRefreshToken(Account account) {
         return create(account, REFRESH, refreshTtl);
+    }
+
+    // Token đặt lại mật khẩu kèm dấu vân tay của mật khẩu hiện tại: đổi mật khẩu xong thì link hết dùng được
+    public String createResetToken(Account account) {
+        Date now = new Date();
+        return Jwts.builder()
+                .subject(String.valueOf(account.getAccountId()))
+                .claim(TOKEN_TYPE_CLAIM, RESET)
+                .claim(PASSWORD_CLAIM, fingerprint(account.getPassword()))
+                .issuedAt(now)
+                .expiration(new Date(now.getTime() + RESET_TTL.toMillis()))
+                .signWith(key)
+                .compact();
+    }
+
+    public long resetTtlMinutes() {
+        return RESET_TTL.toMinutes();
+    }
+
+    public Integer accountIdFromReset(String token) {
+        return accountId(token, RESET);
+    }
+
+    // Đúng khi token được cấp cho mật khẩu đang lưu
+    public boolean matchesPassword(String resetToken, Account account) {
+        try {
+            Claims claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(resetToken).getPayload();
+            return fingerprint(account.getPassword()).equals(claims.get(PASSWORD_CLAIM, String.class));
+        } catch (JwtException | IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    private static String fingerprint(String passwordHash) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(passwordHash.getBytes(StandardCharsets.UTF_8));
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public long accessTtlSeconds() {

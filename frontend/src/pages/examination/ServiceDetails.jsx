@@ -21,7 +21,9 @@ let newRowCount = 0
 
 // BR-33, BR-34: chốt dịch vụ đăng ký và thêm dịch vụ phát sinh.
 // Dòng đã lưu không xóa được; dòng mới chưa lưu thì bỏ được
-export function ServiceDetails({ rows, stepLabels, editable, onChange }) {
+export function ServiceDetails({ rows, stepLabels, editable, correcting, onChange }) {
+  // Sửa hồ sơ đã hoàn thành: chỉ số răng và ghi chú
+  const writable = editable || correcting
   const dispatch = useDispatch()
   const { items: services, status } = useSelector((state) => state.services)
 
@@ -70,7 +72,7 @@ export function ServiceDetails({ rows, stepLabels, editable, onChange }) {
           allowClear
           style={{ width: '100%' }}
           placeholder="—"
-          disabled={!editable}
+          disabled={!writable}
           value={r.toothNumber ?? undefined}
           onChange={(toothNumber) => patch(r.key, { toothNumber })}
           options={TOOTH_OPTIONS}
@@ -94,7 +96,7 @@ export function ServiceDetails({ rows, stepLabels, editable, onChange }) {
     {
       title: 'Ghi chú',
       width: 220,
-      render: (_, r) => <Input maxLength={255} disabled={!editable} value={r.note ?? ''} onChange={(e) => patch(r.key, { note: e.target.value })} />,
+      render: (_, r) => <Input maxLength={255} disabled={!writable} value={r.note ?? ''} onChange={(e) => patch(r.key, { note: e.target.value })} />,
     },
     {
       title: '',

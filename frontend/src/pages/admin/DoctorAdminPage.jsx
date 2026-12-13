@@ -44,6 +44,10 @@ export function DoctorAdminPage() {
       form.setFields([{ name: 'username', errors: [e.message] }])
       return true
     }
+    if (e instanceof ApiError && e.code === 'EMAIL_ALREADY_EXISTS') {
+      form.setFields([{ name: 'email', errors: [e.message] }])
+      return true
+    }
     if (e instanceof ApiError && e.code === 'INVALID_AVATAR_URL') {
       form.setFields([{ name: 'avatarUrl', errors: [e.message] }])
       return true

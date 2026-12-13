@@ -1,36 +1,32 @@
-import { Button, Form, Input, Modal, Popconfirm, Radio, Table, Tag, Typography, TimePicker, message } from 'antd'
+import { useState } from 'react'
+import { Button, Form, Input, Modal, Popconfirm, Radio, Table, Typography, TimePicker, message } from 'antd'
 import dayjs from 'dayjs'
 import { scheduleApi } from '../../api/scheduleApi'
 import { EntityFormModal } from '../../components/EntityFormModal'
 import { errorMessage } from '../../utils/formErrors'
 import { shortTime } from '../../utils/week'
+import { ConfirmCancelModal } from './ConfirmCancelModal'
 
 const TIME_FORMAT = 'HH:mm'
 const DEFAULT_RANGE = ['08:00', '17:00']
 
-const APPOINTMENT_STATUS = { da_dat: 'Đã đặt', da_den: 'Đã đến' }
-
-// Lịch hẹn nằm ngoài buổi sau khi đổi: nhân viên cần liên hệ và hủy (BR-15)
-function showAffectedAppointments(affected) {
-  Modal.warning({
-    title: `${affected.length} lịch hẹn bị ảnh hưởng`,
-    width: 720,
+// Sau khi đã hủy và gửi thông báo, vẫn đưa số điện thoại để gọi người không xem tin kịp
+function showCancelled(cancelled) {
+  Modal.success({
+    title: `Đã hủy ${cancelled.length} lịch và gửi thông báo`,
+    width: 600,
     content: (
       <>
-        <Typography.Paragraph>
-          Hệ thống không tự hủy lịch hẹn. Hãy liên hệ bệnh nhân và nhờ nhân viên hủy các lịch dưới đây.
-        </Typography.Paragraph>
+        <Typography.Paragraph>Lịch gần ngày hoặc người khám không có email thì nên gọi báo thêm.</Typography.Paragraph>
         <Table
           size="small"
           rowKey="appointmentId"
           pagination={false}
-          dataSource={affected}
+          dataSource={cancelled}
           columns={[
             { title: 'Giờ', dataIndex: 'appointmentTime', render: shortTime, width: 70 },
-            { title: 'Bệnh nhân', dataIndex: 'patientName' },
+            { title: 'Người khám', dataIndex: 'patientName' },
             { title: 'Điện thoại', dataIndex: 'phone' },
-            { title: 'Lý do khám', dataIndex: 'reason', render: (v) => v ?? '—' },
-            { title: 'Trạng thái', dataIndex: 'status', render: (v) => <Tag>{APPOINTMENT_STATUS[v] ?? v}</Tag> },
           ]}
         />
       </>
@@ -42,6 +38,26 @@ function showAffectedAppointments(affected) {
 export function ScheduleCellModal({ cell, weekStart, onClose, onSaved }) {
   const schedule = cell?.schedule
   const hasAppointments = (schedule?.appointmentCount ?? 0) > 0
+  // Đổi lịch làm mất lịch hẹn: giữ thay đổi ở đây cho tới khi chủ phòng khám xác nhận
+  const [pending, setPending] = useState(null)
+
+  function finish() {
+    message.success('Đã lưu lịch làm việc')
+    onClose()
+    onSaved()
+  }
+
+  async function confirmCancel(note) {
+    try {
+      const result = await scheduleApi.update(schedule.scheduleId, { ...pending.data, cancelAffected: true, message: note })
+      setPending(null)
+      onClose()
+      onSaved()
+      showCancelled(result.affectedAppointments)
+    } catch (e) {
+      message.error(errorMessage(e))
+    }
+  }
 
   const initialValues = {
     status: schedule?.status ?? 'lam_viec',
@@ -57,16 +73,14 @@ export function ScheduleCellModal({ cell, weekStart, onClose, onSaved }) {
     const startTime = `${start.format(TIME_FORMAT)}:00`
     const endTime = `${end.format(TIME_FORMAT)}:00`
     if (hasAppointments) {
-      // Buổi đã có lịch hẹn chỉ đổi được qua PATCH để biết lịch hẹn nào bị ảnh hưởng
-      const result = await scheduleApi.update(schedule.scheduleId, {
-        startTime: startTime,
-        endTime: endTime,
-        status: values.status,
-        note: values.note ?? '',
-      })
-      if (result.affectedAppointments.length > 0) {
-        showAffectedAppointments(result.affectedAppointments)
+      // Buổi đã có lịch hẹn chỉ đổi được qua PATCH; xem trước để biết lịch hẹn nào bị ảnh hưởng
+      const data = { startTime, endTime, status: values.status, note: values.note ?? '' }
+      const preview = await scheduleApi.update(schedule.scheduleId, { ...data, dryRun: true })
+      if (preview.affectedAppointments.length > 0) {
+        setPending({ data, affected: preview.affectedAppointments })
+        return
       }
+      await scheduleApi.update(schedule.scheduleId, data)
     } else {
       await scheduleApi.saveWeek(weekStart, [{
         doctorId: cell.doctor.doctorId,
@@ -77,9 +91,7 @@ export function ScheduleCellModal({ cell, weekStart, onClose, onSaved }) {
         note: values.note || null,
       }])
     }
-    message.success('Đã lưu lịch làm việc')
-    onClose()
-    onSaved()
+    finish()
   }
 
   async function handleDelete() {
@@ -94,6 +106,7 @@ export function ScheduleCellModal({ cell, weekStart, onClose, onSaved }) {
   }
 
   return (
+    <>
     <EntityFormModal
       title={cell ? `${cell.doctor.fullName} – ${dayjs(cell.date).format('dddd DD/MM/YYYY')}` : ''}
       open={cell !== null}
@@ -103,7 +116,7 @@ export function ScheduleCellModal({ cell, weekStart, onClose, onSaved }) {
     >
       {hasAppointments && (
         <Typography.Paragraph type="warning">
-          Buổi này đã có {schedule.appointmentCount} lịch hẹn. Nếu đổi giờ hoặc chuyển nghỉ, hệ thống sẽ liệt kê các lịch hẹn bị ảnh hưởng để bạn xử lý.
+          Buổi này đã có {schedule.appointmentCount} lịch hẹn. Nếu đổi giờ hoặc chuyển nghỉ, bạn sẽ được xem các lịch hẹn bị ảnh hưởng và xác nhận trước khi hủy.
         </Typography.Paragraph>
       )}
       <Form.Item name="status" label="Trạng thái">
@@ -129,5 +142,14 @@ export function ScheduleCellModal({ cell, weekStart, onClose, onSaved }) {
         </Typography.Text>
       )}
     </EntityFormModal>
+    {pending && (
+      <ConfirmCancelModal
+        affected={pending.affected}
+        dayOff={pending.data.status === 'nghi'}
+        onBack={() => setPending(null)}
+        onConfirm={confirmCancel}
+      />
+    )}
+    </>
   )
 }

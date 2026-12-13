@@ -96,11 +96,11 @@ public class DocumentService {
         List<VectorStore.Chunk> chunks = withDocumentId(
                 prepare(readBytes(file), file.getOriginalFilename(), documentName, document.getDocumentType()), documentId);
 
-        Path old = Paths.get(document.getFilePath());
+        Path old = locate(document.getFilePath());
         Path stored = store(file, documentId, extension);
         vectorStore.deleteByDocument(documentId);
         vectorStore.addAll(chunks);
-        if (!old.equals(stored)) {
+        if (!old.equals(locate(stored.toString()))) {
             deleteQuietly(old);
         }
         document.setFilePath(stored.toString());
@@ -120,7 +120,7 @@ public class DocumentService {
             return toDto(document, 0);
         }
         documentRepository.delete(document);
-        deleteQuietly(Paths.get(document.getFilePath()));
+        deleteQuietly(locate(document.getFilePath()));
         return toDto(document, 0);
     }
 
@@ -129,7 +129,7 @@ public class DocumentService {
         Document document = documentRepository.findById(documentId)
                 .filter(d -> DocumentAccess.allowedTypes(user).contains(d.getDocumentType()))
                 .orElseThrow(() -> new AppException(ResponseCode.DOCUMENT_NOT_FOUND));
-        Path path = Paths.get(document.getFilePath());
+        Path path = locate(document.getFilePath());
         if (!Files.isRegularFile(path)) {
             throw new AppException(ResponseCode.DOCUMENT_NOT_FOUND, "Không còn file gốc của tài liệu");
         }
@@ -172,14 +172,28 @@ public class DocumentService {
 
     private Path store(MultipartFile file, int documentId, String extension) {
         try {
-            Path dir = Paths.get(properties.getStorageDir());
+            Path dir = storageDir();
             Files.createDirectories(dir);
-            Path target = dir.resolve(documentId + extension);
-            file.transferTo(target.toAbsolutePath());
-            return target;
+            String fileName = documentId + extension;
+            file.transferTo(dir.resolve(fileName).toAbsolutePath());
+            // CSDL giữ đường dẫn theo cấu hình để không phụ thuộc thư mục chạy server
+            return Paths.get(properties.getStorageDir()).resolve(fileName);
         } catch (IOException e) {
             throw new AppException(ResponseCode.INTERNAL_ERROR, "Không lưu được file tài liệu");
         }
+    }
+
+    // storage-dir là đường dẫn tương đối; chạy server từ thư mục gốc dự án (IDE) thì nó nằm trong backend/
+    private Path storageDir() {
+        Path dir = Paths.get(properties.getStorageDir());
+        if (!dir.isAbsolute() && Files.isDirectory(Paths.get("backend", "src"))) {
+            return Paths.get("backend").resolve(dir);
+        }
+        return dir;
+    }
+
+    private Path locate(String storedPath) {
+        return storageDir().resolve(Paths.get(storedPath).getFileName());
     }
 
     private static byte[] readBytes(MultipartFile file) {

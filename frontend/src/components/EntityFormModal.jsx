@@ -27,6 +27,8 @@ function FormModalBody({ title, initialValues, okText = 'Lưu', cancelText = 'H�
       if (!onFieldError?.(form, e) && !applyFieldErrors(form, e)) {
         setError(errorMessage(e))
       }
+    } finally {
+      // onSubmit có thể kết thúc mà modal vẫn mở (chờ xác nhận thêm) nên luôn bỏ trạng thái đang gửi
       setSubmitting(false)
     }
   }

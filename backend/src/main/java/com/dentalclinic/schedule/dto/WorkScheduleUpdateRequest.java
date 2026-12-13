@@ -21,4 +21,13 @@ public class WorkScheduleUpdateRequest {
 
     @Size(max = 255, message = "Ghi chú tối đa 255 ký tự")
     private String note;
+
+    // true: chỉ trả danh sách lịch hẹn sẽ bị ảnh hưởng, không lưu gì (để hiện hộp xác nhận)
+    private boolean dryRun;
+
+    // true: đổi lịch và hủy luôn các lịch hẹn bị ảnh hưởng, gửi thông báo (BR-15)
+    private boolean cancelAffected;
+
+    @Size(max = 255, message = "Lời nhắn tối đa 255 ký tự")
+    private String message;
 }

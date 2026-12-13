@@ -18,6 +18,7 @@ public class StaffDto {
     private final String phone;
     private final String email;
     private final LocalDate hireDate;
+    private final String avatarUrl;
     private final EmploymentStatus employmentStatus;
     private final AccountStatus accountStatus;
 
@@ -25,6 +26,6 @@ public class StaffDto {
         Account account = staff.getAccount();
         return new StaffDto(staff.getStaffId(), account.getAccountId(), account.getUsername(),
                 staff.getFullName(), account.getPhone(), account.getEmail(), staff.getHireDate(),
-                staff.getEmploymentStatus(), account.getStatus());
+                staff.getAvatarUrl(), staff.getEmploymentStatus(), account.getStatus());
     }
 }

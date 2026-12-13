@@ -24,7 +24,7 @@ export function AccountFields({ creating }) {
       <Form.Item name="phone" label="Số điện thoại" rules={[{ required: true, message: 'Nhập số điện thoại' }, { pattern: /^[0-9]{9,15}$/, message: 'Gồm 9 đến 15 chữ số' }]}>
         <Input inputMode="tel" />
       </Form.Item>
-      <Form.Item name="email" label="Email" rules={[{ type: 'email', message: 'Email không hợp lệ' }, { max: 100 }]}>
+      <Form.Item name="email" label="Email" rules={[{ required: true, message: 'Nhập email' }, { type: 'email', message: 'Email không hợp lệ' }, { max: 100 }]}>
         <Input />
       </Form.Item>
     </>

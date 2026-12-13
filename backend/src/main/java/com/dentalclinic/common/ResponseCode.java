@@ -17,6 +17,7 @@ public enum ResponseCode {
     BOOKING_OUT_OF_RANGE(HttpStatus.BAD_REQUEST, "Ngày hẹn nằm ngoài khoảng được phép đặt lịch"),
     BAD_REQUEST(HttpStatus.BAD_REQUEST, "Yêu cầu không hợp lệ"),
     UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "Chưa đăng nhập hoặc phiên đã hết hạn"),
+    INVALID_RESET_TOKEN(HttpStatus.BAD_REQUEST, "Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn"),
     WRONG_CURRENT_PASSWORD(HttpStatus.BAD_REQUEST, "Mật khẩu hiện tại không đúng"),
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Tên đăng nhập hoặc mật khẩu không đúng"),
     INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "Phiên đăng nhập đã hết hạn, hãy đăng nhập lại"),
@@ -53,6 +54,7 @@ public enum ResponseCode {
     SLOT_TAKEN(HttpStatus.CONFLICT, "Khung giờ vừa có người đặt"),
     PATIENT_TIME_CONFLICT(HttpStatus.CONFLICT, "Người khám đã có lịch hẹn khác vào cùng ngày và giờ này"),
     PATIENT_DUPLICATE(HttpStatus.CONFLICT, "Hồ sơ người khám này đã tồn tại, hãy chọn lại trong danh sách"),
+    EMAIL_ALREADY_EXISTS(HttpStatus.CONFLICT, "Email đã được tài khoản khác sử dụng"),
     USERNAME_ALREADY_EXISTS(HttpStatus.CONFLICT, "Tên đăng nhập đã được sử dụng"),
 
     INVALID_DOCUMENT(HttpStatus.BAD_REQUEST, "File tài liệu không hợp lệ"),

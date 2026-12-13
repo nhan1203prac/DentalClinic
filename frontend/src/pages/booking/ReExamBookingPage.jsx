@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Descriptions, Input, Result, Skeleton, Steps, Typography } from 'antd'
+import { Alert, Button, Descriptions, Input, Result, Skeleton, Steps, Typography, message } from 'antd'
 import dayjs from 'dayjs'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link, useNavigate } from 'react-router-dom'
@@ -9,6 +9,7 @@ import { fetchFreeSlots, fetchReExamSteps } from '../../store/bookingSlice'
 import { errorMessage } from '../../utils/formErrors'
 import { shortTime } from '../../utils/week'
 import { MAX_BOOKING_DAYS } from './bookingConstants'
+import { NoEmailNotice } from './NoEmailNotice'
 import { SlotStep } from './SlotStep'
 
 const DATE_FORMAT = 'YYYY-MM-DD'
@@ -36,7 +37,6 @@ export function ReExamBookingPage({ stepId }) {
   const [reason, setReason] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
-  const [booked, setBooked] = useState(null)
 
   useEffect(() => {
     dispatch(fetchReExamSteps())
@@ -44,8 +44,8 @@ export function ReExamBookingPage({ stepId }) {
 
   const update = (patch) => setDraft((d) => ({ ...d, ...patch }))
 
-  // Điền sẵn khi đã có bước; đặt xong danh sách đổi nên không dựng lại nháp
-  if (step && !draft && !booked) {
+  // Điền sẵn khi đã có bước
+  if (step && !draft) {
     setDraft({ date: defaultDate(step.plannedDate), scheduleId: null, doctorId: null, doctorName: null, time: null })
     setReason(`Tái khám: ${step.content}`)
   }
@@ -60,8 +60,8 @@ export function ReExamBookingPage({ stepId }) {
         appointmentTime: draft.time,
         reason: reason.trim() || undefined,
       })
-      setBooked(result)
-      dispatch(fetchReExamSteps())
+      message.success('Đặt lịch tái khám thành công')
+      navigate(`/app/lich-kham?lich=${result.appointmentId}`)
     } catch (e) {
       if (e instanceof ApiError && SLOT_ERRORS.includes(e.code)) {
         setError(e.message)
@@ -76,16 +76,6 @@ export function ReExamBookingPage({ stepId }) {
     }
   }
 
-  if (booked) {
-    return (
-      <Result
-        status="success"
-        title="Đặt lịch tái khám thành công"
-        subTitle={`${booked.patientName} khám với ${booked.doctorName} lúc ${shortTime(booked.appointmentTime)} ngày ${dayjs(booked.appointmentDate).format('DD/MM/YYYY')}`}
-        extra={<Button type="primary" onClick={() => navigate('/app/lich-kham')}>Xem lịch khám của tôi</Button>}
-      />
-    )
-  }
   if (status === 'idle' || status === 'loading') {
     return <Skeleton active />
   }
@@ -139,6 +129,7 @@ export function ReExamBookingPage({ stepId }) {
               <Input.TextArea rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
             </Descriptions.Item>
           </Descriptions>
+          <NoEmailNotice />
           <div style={{ marginTop: 16, display: 'flex', justifyContent: 'space-between' }}>
             <Button onClick={() => setStage(0)} disabled={submitting}>Quay lại</Button>
             <Button type="primary" loading={submitting} onClick={submit}>Xác nhận đặt lịch</Button>

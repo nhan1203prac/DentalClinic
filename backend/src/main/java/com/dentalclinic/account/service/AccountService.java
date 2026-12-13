@@ -34,14 +34,24 @@ public class AccountService {
         try {
             return accountRepository.saveAndFlush(account);
         } catch (DataIntegrityViolationException e) {
-            // hai yêu cầu cùng tên chạy song song, UNIQUE của CSDL chặn người sau
+            // hai yêu cầu cùng tên hoặc cùng email chạy song song, UNIQUE của CSDL chặn người sau
+            if (String.valueOf(e.getMostSpecificCause().getMessage()).contains("UQ_TAI_KHOAN_email")) {
+                throw new AppException(ResponseCode.EMAIL_ALREADY_EXISTS);
+            }
             throw duplicateUsername();
         }
     }
 
     public void applyContact(Account account, ContactRequest contact) {
+        String email = contact.getEmail() == null || contact.getEmail().isBlank() ? null : contact.getEmail().trim();
+        // BR-02: mỗi email chỉ thuộc một tài khoản
+        if (email != null && (account.getAccountId() == null
+                ? accountRepository.existsByEmail(email)
+                : accountRepository.existsByEmailAndAccountIdNot(email, account.getAccountId()))) {
+            throw new AppException(ResponseCode.EMAIL_ALREADY_EXISTS);
+        }
         account.setPhone(contact.getPhone());
-        account.setEmail(contact.getEmail() == null || contact.getEmail().isBlank() ? null : contact.getEmail().trim());
+        account.setEmail(email);
     }
 
     // BR-05: khóa chỉ áp dụng cho nhân viên và bác sĩ, không khóa chủ phòng khám hay bệnh nhân

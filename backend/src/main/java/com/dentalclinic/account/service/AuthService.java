@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import com.dentalclinic.common.AppException;
+import com.dentalclinic.common.CloudinaryProperties;
 import com.dentalclinic.common.ResponseCode;
 import com.dentalclinic.security.JwtService;
 import com.dentalclinic.account.dto.RegisterRequest;
@@ -18,6 +19,10 @@ import com.dentalclinic.account.entity.Account;
 import com.dentalclinic.account.entity.AccountStatus;
 import com.dentalclinic.account.entity.Role;
 import com.dentalclinic.account.repository.AccountRepository;
+import com.dentalclinic.account.repository.DoctorRepository;
+import com.dentalclinic.account.repository.StaffRepository;
+import com.dentalclinic.account.entity.Doctor;
+import com.dentalclinic.account.entity.Staff;
 
 @Service
 @RequiredArgsConstructor
@@ -26,6 +31,9 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AccountService accountService;
+    private final DoctorRepository doctorRepository;
+    private final StaffRepository staffRepository;
+    private final CloudinaryProperties cloudinaryProperties;
 
     // BR-01: đăng ký chỉ tạo TAI_KHOAN vai trò benh_nhan, mật khẩu băm BCrypt
     public AccountDto register(RegisterRequest request) {
@@ -51,7 +59,7 @@ public class AuthService {
     }
 
     public AccountDto getProfile(Integer accountId) {
-        return accountRepository.findById(accountId).map(AccountDto::of)
+        return accountRepository.findById(accountId).map(this::toDto)
                 .orElseThrow(() -> new AppException(ResponseCode.ACCOUNT_NOT_FOUND));
     }
 
@@ -61,7 +69,27 @@ public class AuthService {
         Account account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new AppException(ResponseCode.ACCOUNT_NOT_FOUND));
         accountService.applyContact(account, request);
-        return AccountDto.of(accountRepository.save(account));
+        return toDto(accountRepository.save(account));
+    }
+
+    // Bác sĩ và nhân viên tự đổi ảnh đại diện của mình
+    @Transactional
+    public AccountDto updateAvatar(Integer accountId, String url) {
+        Account account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new AppException(ResponseCode.ACCOUNT_NOT_FOUND));
+        String avatarUrl = cloudinaryProperties.normalizeAvatar(url);
+        if (account.getRole() == Role.bac_si) {
+            doctorRepository.findByAccount_AccountId(accountId)
+                    .orElseThrow(() -> new AppException(ResponseCode.DOCTOR_NOT_FOUND))
+                    .setAvatarUrl(avatarUrl);
+        } else if (account.getRole() == Role.nhan_vien) {
+            staffRepository.findByAccount_AccountId(accountId)
+                    .orElseThrow(() -> new AppException(ResponseCode.STAFF_NOT_FOUND))
+                    .setAvatarUrl(avatarUrl);
+        } else {
+            throw new AppException(ResponseCode.FORBIDDEN);
+        }
+        return AccountDto.of(account, avatarUrl);
     }
 
     // Phải nhập đúng mật khẩu hiện tại; mật khẩu mới băm BCrypt như lúc đăng ký (BR-01)
@@ -76,6 +104,17 @@ public class AuthService {
         accountRepository.save(account);
     }
 
+    private AccountDto toDto(Account account) {
+        String avatarUrl = switch (account.getRole()) {
+            case bac_si -> doctorRepository.findByAccount_AccountId(account.getAccountId())
+                    .map(Doctor::getAvatarUrl).orElse(null);
+            case nhan_vien -> staffRepository.findByAccount_AccountId(account.getAccountId())
+                    .map(Staff::getAvatarUrl).orElse(null);
+            default -> null;
+        };
+        return AccountDto.of(account, avatarUrl);
+    }
+
     // BR-05: tài khoản bị khóa không đăng nhập được
     private void checkLocked(Account account) {
         if (account.getStatus() == AccountStatus.khoa) {
@@ -85,7 +124,7 @@ public class AuthService {
 
     private AuthResult buildToken(Account account) {
         TokenResponse body = new TokenResponse(jwtService.createAccessToken(account), "Bearer",
-                jwtService.accessTtlSeconds(), AccountDto.of(account));
+                jwtService.accessTtlSeconds(), toDto(account));
         return new AuthResult(body, jwtService.createRefreshToken(account));
     }
 }

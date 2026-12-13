@@ -267,7 +267,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"bn.moi\",\n  \"password\": \"{{password}}\",\n  \"phone\": \"0900000009\",\n  \"email\": \"\"\n}",
+              "raw": "{\n  \"username\": \"bn.moi\",\n  \"password\": \"{{password}}\",\n  \"phone\": \"0900000009\",\n  \"email\": \"bn.moi@example.com\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -445,7 +445,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"nv.moi\",\n  \"password\": \"{{password}}\",\n  \"phone\": \"0900000010\",\n  \"email\": \"\",\n  \"fullName\": \"Nhân Viên Mới\",\n  \"hireDate\": \"2026-11-01\"\n}",
+              "raw": "{\n  \"username\": \"nv.moi\",\n  \"password\": \"{{password}}\",\n  \"phone\": \"0900000010\",\n  \"email\": \"nv.moi@example.com\",\n  \"fullName\": \"Nhân Viên Mới\",\n  \"hireDate\": \"2026-11-01\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -485,7 +485,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"phone\": \"0900000010\",\n  \"email\": \"\",\n  \"fullName\": \"Nhân Viên Đã Sửa\",\n  \"hireDate\": \"2026-11-01\",\n  \"employmentStatus\": \"dang_lam\"\n}",
+              "raw": "{\n  \"phone\": \"0900000010\",\n  \"email\": \"nv.sua@example.com\",\n  \"fullName\": \"Nhân Viên Đã Sửa\",\n  \"hireDate\": \"2026-11-01\",\n  \"employmentStatus\": \"dang_lam\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -528,7 +528,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"bs.moi\",\n  \"password\": \"{{password}}\",\n  \"phone\": \"0900000011\",\n  \"email\": \"\",\n  \"fullName\": \"Bác Sĩ Mới\",\n  \"specialty\": \"Chỉnh nha\",\n  \"qualification\": \"\",\n  \"introduction\": \"\",\n  \"avatarUrl\": \"\"\n}",
+              "raw": "{\n  \"username\": \"bs.moi\",\n  \"password\": \"{{password}}\",\n  \"phone\": \"0900000011\",\n  \"email\": \"bs.moi@example.com\",\n  \"fullName\": \"Bác Sĩ Mới\",\n  \"specialty\": \"Chỉnh nha\",\n  \"qualification\": \"\",\n  \"introduction\": \"\",\n  \"avatarUrl\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -555,7 +555,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"phone\": \"0900000012\",\n  \"email\": \"\",\n  \"fullName\": \"Bác Sĩ Test\",\n  \"specialty\": \"Tổng quát\",\n  \"qualification\": \"\",\n  \"introduction\": \"\",\n  \"avatarUrl\": \"\",\n  \"employmentStatus\": \"dang_lam\"\n}",
+              "raw": "{\n  \"phone\": \"0900000012\",\n  \"email\": \"bs.test@example.com\",\n  \"fullName\": \"Bác Sĩ Test\",\n  \"specialty\": \"Tổng quát\",\n  \"qualification\": \"\",\n  \"introduction\": \"\",\n  \"avatarUrl\": \"\",\n  \"employmentStatus\": \"dang_lam\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

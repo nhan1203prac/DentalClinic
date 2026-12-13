@@ -1,5 +1,6 @@
 package com.dentalclinic.schedule.service;
 
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -11,11 +12,14 @@ import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import com.dentalclinic.common.AppException;
 import com.dentalclinic.common.ClinicProperties;
 import com.dentalclinic.common.ResponseCode;
+import com.dentalclinic.appointment.entity.Appointment;
 import com.dentalclinic.appointment.entity.AppointmentStatus;
+import com.dentalclinic.appointment.service.StaffCancellationService;
 import com.dentalclinic.appointment.repository.AppointmentRepository;
 import com.dentalclinic.schedule.dto.ScheduleChangeDto;
 import com.dentalclinic.schedule.dto.AffectedAppointmentDto;
@@ -46,6 +50,8 @@ public class WorkScheduleService {
     private final AppointmentRepository appointmentRepository;
     private final DoctorRepository doctorRepository;
     private final ClinicProperties clinicProperties;
+    private final StaffCancellationService staffCancellationService;
+    private final Clock clock;
 
     // Đọc bác sĩ qua quan hệ lazy nên cần transaction
     @Transactional(readOnly = true)
@@ -133,39 +139,55 @@ public class WorkScheduleService {
                 toDtos(workScheduleRepository.findInRange(targetStart, targetEnd, null)));
     }
 
-    // BR-15: chuyển nghỉ hoặc đổi giờ một buổi; lịch hẹn không còn nằm trong buổi được trả về để nhân viên
-    // hủy và thông báo. Hệ thống không tự hủy lịch hẹn.
-    @Transactional
+    // BR-15: chuyển nghỉ hoặc đổi giờ một buổi. dryRun chỉ xem lịch hẹn nào không còn nằm trong buổi;
+    // cancelAffected (chủ phòng khám đã xác nhận) thì hủy và thông báo luôn. Không có hai cờ này thì chỉ đổi
+    // lịch và trả danh sách để nhân viên xử lý.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ScheduleChangeDto update(Integer scheduleId, WorkScheduleUpdateRequest request) {
         if (request.getStartTime() == null && request.getEndTime() == null
                 && request.getStatus() == null && request.getNote() == null) {
             throw new AppException(ResponseCode.INVALID_SCHEDULE, "Không có thông tin nào để cập nhật");
         }
-        WorkSchedule schedule = workScheduleRepository.findById(scheduleId)
+        WorkSchedule schedule = workScheduleRepository.findWithLockByScheduleId(scheduleId)
                 .orElseThrow(() -> new AppException(ResponseCode.SCHEDULE_NOT_FOUND));
 
         LocalTime start = request.getStartTime() != null ? request.getStartTime() : schedule.getStartTime();
         LocalTime end = request.getEndTime() != null ? request.getEndTime() : schedule.getEndTime();
+        ScheduleStatus status = request.getStatus() != null ? request.getStatus() : schedule.getStatus();
         checkHours(start, end);
-        schedule.setStartTime(start);
-        schedule.setEndTime(end);
-        if (request.getStatus() != null) {
-            schedule.setStatus(request.getStatus());
-        }
-        if (request.getNote() != null) {
-            schedule.setNote(blankToNull(request.getNote()));
-        }
 
+        // Tính trên bản nháp để xem trước không làm đổi dữ liệu
+        WorkSchedule changed = new WorkSchedule();
+        changed.setStartTime(start);
+        changed.setEndTime(end);
+        changed.setStatus(status);
+        // Buổi của ngày đã qua không còn lịch nào để hủy
+        boolean past = schedule.getWorkDate().isBefore(LocalDate.now(clock));
         // Chỉ lịch chưa khám xong mới cần xử lý; nghỉ thì mọi lịch bị ảnh hưởng, còn lại là lịch ngoài giờ mới
-        List<AffectedAppointmentDto> affected = appointmentRepository
-                .findByWorkSchedule_ScheduleIdAndStatusInOrderByAppointmentTime(scheduleId, PENDING_STATUSES).stream()
-                .filter(appointment -> !schedule.covers(appointment.getAppointmentTime(), clinicProperties.getSlotMinutes()))
-                .map(AffectedAppointmentDto::of)
-                .toList();
-        workScheduleRepository.save(schedule);
+        List<Appointment> affected = past && (request.isDryRun() || request.isCancelAffected())
+                ? List.of()
+                : appointmentRepository
+                        .findByWorkSchedule_ScheduleIdAndStatusInOrderByAppointmentTime(scheduleId, PENDING_STATUSES).stream()
+                        .filter(appointment -> !changed.covers(appointment.getAppointmentTime(), clinicProperties.getSlotMinutes()))
+                        .toList();
+        // Lấy thông tin trước khi hủy để người xử lý thấy trạng thái cũ (đã đặt hay đã đến)
+        List<AffectedAppointmentDto> result = affected.stream().map(AffectedAppointmentDto::of).toList();
+
+        if (!request.isDryRun()) {
+            schedule.setStartTime(start);
+            schedule.setEndTime(end);
+            schedule.setStatus(status);
+            if (request.getNote() != null) {
+                schedule.setNote(blankToNull(request.getNote()));
+            }
+            workScheduleRepository.save(schedule);
+            if (request.isCancelAffected()) {
+                staffCancellationService.cancelForScheduleChange(affected, request.getMessage());
+            }
+        }
         long activeCount = appointmentRepository.countByWorkSchedule_ScheduleIdAndStatusNot(
                 scheduleId, AppointmentStatus.da_huy);
-        return new ScheduleChangeDto(WorkScheduleDto.of(schedule, activeCount), affected);
+        return new ScheduleChangeDto(WorkScheduleDto.of(schedule, activeCount), result);
     }
 
     private static LocalDate requireMonday(LocalDate date) {

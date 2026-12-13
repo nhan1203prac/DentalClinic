@@ -35,8 +35,10 @@ export function ExamEditor({ initialExam }) {
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(null)
 
-  // BR-33: chỉ sửa được khi lượt đang khám
+  // BR-33: sửa đầy đủ khi đang khám; đã hoàn thành thì bấm "Sửa hồ sơ" mới sửa được phần ghi chép, trong ngày khám
   const editable = exam.status === 'dang_kham'
+  const [correcting, setCorrecting] = useState(false)
+  const writable = editable || correcting
 
   // BR-60: trợ lý hiện nút Tóm tắt hồ sơ và Phân tích triệu chứng khi bác sĩ ở trang Khám của lượt đang khám.
   // getSymptoms đọc ô Triệu chứng của form (kể cả chữ chưa lưu)
@@ -79,8 +81,8 @@ export function ExamEditor({ initialExam }) {
     }
     try {
       await examinationApi.saveExam(exam.examRecordId, values)
-      await examinationApi.saveTeeth(exam.examRecordId, toToothPayload(marks))
-      const saved = await examinationApi.saveDetails(exam.appointmentId, toPayload(rows))
+      const withTeeth = await examinationApi.saveTeeth(exam.examRecordId, toToothPayload(marks))
+      const saved = rows.length > 0 ? await examinationApi.saveDetails(exam.appointmentId, toPayload(rows)) : withTeeth
       setExam(saved)
       setRows(toRows(saved.details))
       setMarks(byToothNumber(saved.teeth))
@@ -121,13 +123,31 @@ export function ExamEditor({ initialExam }) {
     setBusy(null)
   }
 
+  async function saveCorrection() {
+    setBusy('save')
+    if (await save()) {
+      setCorrecting(false)
+      message.success('Đã sửa hồ sơ khám')
+    }
+    setBusy(null)
+  }
+
+  // Bỏ các thay đổi chưa lưu, trở về bản đang có
+  function cancelCorrection() {
+    form.setFieldsValue(notesOf(exam))
+    setRows(toRows(exam.details))
+    setMarks(byToothNumber(exam.teeth))
+    setDirty(false)
+    setCorrecting(false)
+  }
+
   // Lưu trước rồi mới hoàn thành; backend từ chối nếu thiếu chẩn đoán hoặc còn dịch vụ chưa chốt
   async function complete() {
     setBusy('complete')
     if (await save()) {
       try {
         await examinationApi.changeStatus(exam.appointmentId, 'hoan_thanh')
-        setExam((prev) => ({ ...prev, status: 'hoan_thanh' }))
+        setExam((prev) => ({ ...prev, status: 'hoan_thanh', correctable: prev.appointmentDate === dayjs().format('YYYY-MM-DD') }))
         message.success('Đã hoàn thành lượt khám')
       } catch (e) {
         message.error(errorMessage(e))
@@ -157,9 +177,14 @@ export function ExamEditor({ initialExam }) {
 
       {!editable && (
         <Alert
-          type="info"
+          type={correcting ? 'warning' : 'info'}
           showIcon
-          message={exam.status === 'hoan_thanh' ? 'Lượt khám đã hoàn thành, hồ sơ chỉ xem' : 'Bắt đầu khám ở hàng chờ rồi mới ghi hồ sơ được'}
+          message={
+            correcting
+              ? 'Đang sửa hồ sơ đã hoàn thành: chỉ sửa được nội dung khám, sơ đồ răng, số răng và ghi chú dịch vụ'
+              : exam.status === 'hoan_thanh' ? 'Lượt khám đã hoàn thành, hồ sơ chỉ xem' : 'Bắt đầu khám ở hàng chờ rồi mới ghi hồ sơ được'
+          }
+          action={exam.correctable && !correcting && <Button size="small" onClick={() => setCorrecting(true)}>Sửa hồ sơ</Button>}
         />
       )}
 
@@ -170,10 +195,10 @@ export function ExamEditor({ initialExam }) {
         onHistoryAdded={(history) => setExam((prev) => ({ ...prev, medicalHistories: [...prev.medicalHistories, history] }))}
       />
 
-      <PreviousVisits patientId={exam.patientId} />
+      <PreviousVisits patientId={exam.patientId} currentExamId={exam.examRecordId} />
 
       <Card title="Nội dung khám">
-        <Form form={form} name="exam" layout="vertical" requiredMark={false} disabled={!editable} initialValues={notesOf(initialExam)} onValuesChange={() => setDirty(true)}>
+        <Form form={form} name="exam" layout="vertical" requiredMark={false} disabled={!writable} initialValues={notesOf(initialExam)} onValuesChange={() => setDirty(true)}>
           {NOTE_FIELDS.map((f) => (
             <Form.Item key={f.name} name={f.name} label={f.label} rules={[{ max: 5000, message: 'Tối đa 5000 ký tự' }]}>
               <Input.TextArea autoSize={{ minRows: f.rows, maxRows: 10 }} />
@@ -186,7 +211,7 @@ export function ExamEditor({ initialExam }) {
         <ToothChart
           marks={marks}
           previousTeeth={exam.previousTeeth}
-          editable={editable}
+          editable={writable}
           onChange={(next) => {
             setMarks(next)
             setDirty(true)
@@ -210,6 +235,7 @@ export function ExamEditor({ initialExam }) {
           rows={rows}
           stepLabels={stepLabels(exam.plans)}
           editable={editable}
+          correcting={correcting}
           onChange={(next) => {
             setRows(next)
             setDirty(true)
@@ -223,13 +249,20 @@ export function ExamEditor({ initialExam }) {
           <Button loading={busy === 'save'} disabled={busy !== null} onClick={saveOnly}>Lưu hồ sơ</Button>
           <Popconfirm
             title={`Hoàn thành lượt khám của ${exam.patientName}?`}
-            description="Hồ sơ được lưu và không sửa lại được."
+            description="Sau đó chỉ sửa được phần ghi chép, trong ngày khám."
             okText="Hoàn thành"
             cancelText="Chưa"
             onConfirm={complete}
           >
             <Button type="primary" loading={busy === 'complete'} disabled={busy !== null}>Hoàn thành khám</Button>
           </Popconfirm>
+        </Space>
+      )}
+      {correcting && (
+        <Space wrap style={{ width: '100%', justifyContent: 'flex-end' }}>
+          {dirty && <Tag color="warning">Chưa lưu</Tag>}
+          <Button disabled={busy !== null} onClick={cancelCorrection}>Hủy sửa</Button>
+          <Button type="primary" loading={busy === 'save'} disabled={busy !== null} onClick={saveCorrection}>Lưu thay đổi</Button>
         </Space>
       )}
     </Space>

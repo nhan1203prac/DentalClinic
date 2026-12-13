@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Alert, Badge, Button, Popconfirm, Segmented, Select, Space, Table, Tabs, Tag, Typography, message } from 'antd'
 import dayjs from 'dayjs'
 import { useDispatch, useSelector } from 'react-redux'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { bookingApi } from '../../api/bookingApi'
 import { AppointmentStatusTag } from '../../components/AppointmentStatusTag'
 import { fetchMyAppointments, fetchMyPatients, fetchReExamSteps } from '../../store/bookingSlice'
@@ -13,6 +13,7 @@ import { ReExamSteps } from './ReExamSteps'
 
 const ALL = 'all'
 const UPCOMING_STATUSES = ['da_dat', 'da_den']
+const PAGE_SIZE = 10
 
 const startOf = (a) => `${a.appointmentDate}T${a.appointmentTime}`
 const isUpcoming = (a) => UPCOMING_STATUSES.includes(a.status) && !dayjs(a.appointmentDate).isBefore(dayjs(), 'day')
@@ -24,9 +25,13 @@ export function MyAppointmentsPage() {
   const { items: appointments, status, error } = useSelector((state) => state.myAppointments)
   const { items: patients } = useSelector((state) => state.myPatients)
   const { items: steps, error: stepsError } = useSelector((state) => state.reExamSteps)
+  // ?lich=ID (sau khi đặt, từ thông báo hoặc email): mở đúng người khám và tô lịch đó
+  const [params] = useSearchParams()
+  const focusId = Number(params.get('lich'))
   const [chosen, setChosen] = useState(null)
   const [tab, setTab] = useState('appointments')
-  const [scope, setScope] = useState('upcoming')
+  const [chosenScope, setScope] = useState(null)
+  const [chosenPage, setPage] = useState(null)
   const [cancelling, setCancelling] = useState(null)
 
   useEffect(() => {
@@ -35,13 +40,17 @@ export function MyAppointmentsPage() {
     dispatch(fetchReExamSteps())
   }, [dispatch])
 
-  // Mặc định người khám đầu tiên, giống trang Hồ sơ khám bệnh
-  const personId = chosen ?? patients[0]?.patientId ?? ALL
+  // Mặc định người khám của lịch trên link, không có thì người đầu tiên
+  const focus = appointments.find((a) => a.appointmentId === focusId)
+  const personId = chosen ?? focus?.patientId ?? patients[0]?.patientId ?? ALL
+  const scope = chosenScope ?? (focus && !isUpcoming(focus) ? 'all' : 'upcoming')
   const ofPerson = (item) => personId === ALL || item.patientId === personId
   const myAppointments = appointments.filter(ofPerson)
   const mySteps = steps.filter(ofPerson)
   const upcoming = myAppointments.filter(isUpcoming).sort((a, b) => startOf(a).localeCompare(startOf(b)))
   const shown = scope === 'upcoming' ? upcoming : myAppointments
+  const focusIndex = shown.findIndex((a) => a.appointmentId === focusId)
+  const page = chosenPage ?? (focusIndex < 0 ? 1 : Math.floor(focusIndex / PAGE_SIZE) + 1)
 
   async function cancel(id) {
     setCancelling(id)
@@ -116,7 +125,7 @@ export function MyAppointmentsPage() {
       {stepsError && <Alert type="error" showIcon message={stepsError} style={{ marginBottom: 16 }} />}
       <Space wrap style={{ marginBottom: 8 }}>
         <Typography.Text>Người khám:</Typography.Text>
-        <Select style={{ minWidth: 280 }} value={personId} onChange={setChosen} options={personOptions} />
+        <Select style={{ minWidth: 280 }} value={personId} onChange={(value) => { setChosen(value); setPage(null) }} options={personOptions} />
       </Space>
       <Tabs
         activeKey={tab}
@@ -130,7 +139,7 @@ export function MyAppointmentsPage() {
                 <Segmented
                   style={{ marginBottom: 12 }}
                   value={scope}
-                  onChange={setScope}
+                  onChange={(value) => { setScope(value); setPage(null) }}
                   options={[{ value: 'upcoming', label: 'Sắp tới' }, { value: 'all', label: 'Tất cả' }]}
                 />
                 <Table
@@ -138,7 +147,8 @@ export function MyAppointmentsPage() {
                   columns={columns}
                   dataSource={shown}
                   loading={status === 'idle' || status === 'loading'}
-                  pagination={{ pageSize: 10, hideOnSinglePage: true }}
+                  pagination={{ pageSize: PAGE_SIZE, current: page, onChange: setPage, hideOnSinglePage: true }}
+                  onRow={(a) => ({ style: a.appointmentId === focusId ? { background: '#e3efec' } : undefined })}
                   locale={{ emptyText: <>{scope === 'upcoming' ? 'Không có lịch hẹn sắp tới.' : 'Chưa có lịch khám nào.'} <Link to="/app/dat-lich">Đặt lịch ngay</Link></> }}
                 />
               </>

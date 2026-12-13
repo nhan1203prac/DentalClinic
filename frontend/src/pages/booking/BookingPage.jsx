@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Result, Skeleton, Steps, Typography, message } from 'antd'
+import { Alert, Skeleton, Steps, Typography, message } from 'antd'
 import dayjs from 'dayjs'
 import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -9,14 +9,15 @@ import { fetchFreeSlots, fetchMyPatients } from '../../store/bookingSlice'
 import { errorMessage } from '../../utils/formErrors'
 import { ConfirmStep } from './ConfirmStep'
 import { DetailStep } from './DetailStep'
+import { NoEmailNotice } from './NoEmailNotice'
 import { PatientStep } from './PatientStep'
 import { ReExamBookingPage } from './ReExamBookingPage'
 import { SlotStep } from './SlotStep'
 
 const STEP_TITLES = ['Người khám', 'Thông tin khám', 'Chọn giờ', 'Xác nhận']
 
-const emptyDraft = () => ({
-  patientId: null,
+const emptyDraft = (patientId = null) => ({
+  patientId,
   newPatient: null,
   history: [],
   reason: '',
@@ -42,12 +43,13 @@ export function BookingPage() {
 function NewBookingPage() {
   const dispatch = useDispatch()
   const navigate = useNavigate()
+  // ?nguoi=ID (từ thông báo hủy lịch): chọn sẵn người khám đó
+  const [params] = useSearchParams()
   const { items: patients, status, error: loadError } = useSelector((state) => state.myPatients)
   const [step, setStep] = useState(0)
-  const [draft, setDraft] = useState(emptyDraft)
+  const [draft, setDraft] = useState(() => emptyDraft(Number(params.get('nguoi')) || null))
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
-  const [booked, setBooked] = useState(null)
 
   useEffect(() => {
     dispatch(fetchMyPatients())
@@ -69,8 +71,8 @@ function NewBookingPage() {
         reason: draft.reason || undefined,
         serviceIds: draft.serviceIds,
       })
-      setBooked(result)
-      dispatch(fetchMyPatients())
+      message.success('Đặt lịch thành công')
+      navigate(`/app/lich-kham?lich=${result.appointmentId}`)
     } catch (e) {
       if (e instanceof ApiError && SLOT_ERRORS.includes(e.code)) {
         message.error(e.message)
@@ -89,27 +91,6 @@ function NewBookingPage() {
     } finally {
       setSubmitting(false)
     }
-  }
-
-  function restart() {
-    setDraft(emptyDraft())
-    setBooked(null)
-    setError(null)
-    setStep(0)
-  }
-
-  if (booked) {
-    return (
-      <Result
-        status="success"
-        title="Đặt lịch thành công"
-        subTitle={`${booked.patientName} khám với ${booked.doctorName} lúc ${booked.appointmentTime.slice(0, 5)} ngày ${dayjs(booked.appointmentDate).format('DD/MM/YYYY')}`}
-        extra={[
-          <Button type="primary" key="list" onClick={() => navigate('/app/lich-kham')}>Xem lịch khám của tôi</Button>,
-          <Button key="again" onClick={restart}>Đặt thêm lịch khác</Button>,
-        ]}
-      />
-    )
   }
 
   return (
@@ -144,7 +125,10 @@ function NewBookingPage() {
           )}
           {step === 2 && <SlotStep draft={draft} onChange={update} onBack={() => setStep(1)} onNext={() => setStep(3)} />}
           {step === 3 && (
-            <ConfirmStep draft={draft} patient={patient} submitting={submitting} error={error} onBack={() => setStep(2)} onSubmit={submit} />
+            <>
+              <ConfirmStep draft={draft} patient={patient} submitting={submitting} error={error} onBack={() => setStep(2)} onSubmit={submit} />
+              <NoEmailNotice />
+            </>
           )}
         </>
       )}

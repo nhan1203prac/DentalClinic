@@ -14,7 +14,9 @@ import { CheckInPage } from './pages/examination/CheckInPage'
 import { QueuePage } from './pages/examination/QueuePage'
 import { StaffCancelPage } from './pages/examination/StaffCancelPage'
 import { PublicLayout } from './layouts/PublicLayout'
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage'
 import { LoginPage } from './pages/auth/LoginPage'
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage'
 import { RegisterPage } from './pages/auth/RegisterPage'
 import { ComingSoonPage } from './pages/common/ComingSoonPage'
 import { NotFoundPage } from './pages/common/NotFoundPage'
@@ -71,6 +73,9 @@ export default function App() {
         <Route path="phong-kham" element={<ClinicPage />} />
         <Route path="dang-nhap" element={<GuestOnly><LoginPage /></GuestOnly>} />
         <Route path="dang-ky" element={<GuestOnly><RegisterPage /></GuestOnly>} />
+        <Route path="quen-mat-khau" element={<GuestOnly><ForgotPasswordPage /></GuestOnly>} />
+        {/* Không chặn người đang đăng nhập: link trong email phải mở được */}
+        <Route path="dat-lai-mat-khau" element={<ResetPasswordPage />} />
       </Route>
 
       <Route path="app" element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, DatePicker, Form, Select, Space, Table, Tag, Typography, message } from 'antd'
-import { PlusOutlined } from '@ant-design/icons'
+import { Alert, Avatar, Button, DatePicker, Form, Select, Space, Table, Tag, Typography, message } from 'antd'
+import { PlusOutlined, UserOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useDispatch, useSelector } from 'react-redux'
 import { adminApi } from '../../api/adminApi'
 import { ApiError } from '../../api/client'
 import { AccountFields } from '../../components/AccountFields'
+import { AvatarUpload } from '../../components/AvatarUpload'
 import { EntityFormModal } from '../../components/EntityFormModal'
 import { LockAccountButton } from '../../components/LockAccountButton'
 import { fetchStaff } from '../../store/staffSlice'
@@ -49,10 +50,19 @@ export function StaffPage() {
       form.setFields([{ name: 'username', errors: [e.message] }])
       return true
     }
+    if (e instanceof ApiError && e.code === 'EMAIL_ALREADY_EXISTS') {
+      form.setFields([{ name: 'email', errors: [e.message] }])
+      return true
+    }
+    if (e instanceof ApiError && e.code === 'INVALID_AVATAR_URL') {
+      form.setFields([{ name: 'avatarUrl', errors: [e.message] }])
+      return true
+    }
     return false
   }
 
   const columns = [
+    { title: '', dataIndex: 'avatarUrl', width: 64, render: (url) => <Avatar src={url} icon={<UserOutlined />} /> },
     { title: 'Họ tên', dataIndex: 'fullName' },
     { title: 'Tên đăng nhập', dataIndex: 'username', responsive: ['md'] },
     { title: 'Số điện thoại', dataIndex: 'phone' },
@@ -101,6 +111,9 @@ export function StaffPage() {
         onSubmit={handleSubmit}
         onFieldError={handleFieldError}
       >
+        <Form.Item name="avatarUrl" label="Ảnh đại diện">
+          <AvatarUpload />
+        </Form.Item>
         <AccountFields creating={!editing?.staffId} />
         <Form.Item name="hireDate" label="Ngày vào làm">
           <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />

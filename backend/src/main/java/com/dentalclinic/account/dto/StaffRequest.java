@@ -18,4 +18,7 @@ public class StaffRequest extends NewAccountRequest {
     private String fullName;
 
     private LocalDate hireDate;
+
+    // Link ảnh Cloudinary do frontend tải lên; để trống = không có ảnh
+    private String avatarUrl;
 }

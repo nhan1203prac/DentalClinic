@@ -17,7 +17,7 @@ function Field({ label, value }) {
   )
 }
 
-function VisitBody({ visit }) {
+function VisitBody({ visit, compact }) {
   const done = visit.services.filter((s) => s.status === 'da_thuc_hien')
   const skipped = visit.services.filter((s) => s.status === 'khong_thuc_hien')
   return (
@@ -41,13 +41,13 @@ function VisitBody({ visit }) {
           </div>
         </div>
       )}
-      {skipped.length > 0 && (
+      {!compact && skipped.length > 0 && (
         <div style={{ marginBottom: 8 }}>
           <Typography.Text type="secondary">Không thực hiện</Typography.Text>
           <div>{skipped.map((s, i) => <Tag key={i}>{s.serviceName}</Tag>)}</div>
         </div>
       )}
-      {visit.teeth.length > 0 && (
+      {!compact && visit.teeth.length > 0 && (
         <div>
           <Typography.Text type="secondary">Sơ đồ răng lần này</Typography.Text>
           <ReadOnlyTeeth teeth={visit.teeth} />
@@ -57,8 +57,9 @@ function VisitBody({ visit }) {
   )
 }
 
-// Dòng thời gian các lần khám đã hoàn thành, mới nhất trước
-export function VisitList({ visits }) {
+// Dòng thời gian các lần khám đã hoàn thành, mới nhất trước.
+// compact: bản gọn cho màn khám, bỏ sơ đồ răng từng lần và dịch vụ không thực hiện
+export function VisitList({ visits, compact }) {
   if (visits.length === 0) {
     return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có lần khám nào hoàn thành" />
   }
@@ -75,7 +76,7 @@ export function VisitList({ visits }) {
             {v.diagnosis && <Typography.Text ellipsis style={{ maxWidth: 260 }}>{v.diagnosis}</Typography.Text>}
           </Space>
         ),
-        children: <VisitBody visit={v} />,
+        children: <VisitBody visit={v} compact={compact} />,
       }))}
     />
   )

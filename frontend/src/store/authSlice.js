@@ -54,6 +54,12 @@ export const updateProfile = (body) => async (dispatch) => {
   return account
 }
 
+export const updateAvatar = (avatarUrl) => async (dispatch) => {
+  const account = await authApi.updateAvatar(avatarUrl)
+  dispatch(profileUpdated(account))
+  return account
+}
+
 export const logout = () => async (dispatch) => {
   try {
     await authApi.logout()

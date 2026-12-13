@@ -81,15 +81,25 @@ public class StaffCancellationService {
         String cause = causeOf(appointment, planInactiveIds(List.of(appointment)).contains(appointmentId), user)
                 .or(() -> onRequest(appointment, user))
                 .orElseThrow(() -> new AppException(ResponseCode.APPOINTMENT_NOT_AFFECTED));
+        cancelAndNotify(appointment, cause, request == null ? null : request.getMessage());
+        return AffectedBookingDto.of(appointment, cause);
+    }
+
+    // BR-15: chủ phòng khám đã xác nhận đổi lịch làm việc thì hủy luôn các lịch bị ảnh hưởng.
+    // Gọi trong giao dịch đổi lịch; email gửi sau khi giao dịch commit
+    public void cancelForScheduleChange(List<Appointment> appointments, String message) {
+        appointments.forEach(a -> cancelAndNotify(a, CAUSE_SCHEDULE, message));
+    }
+
+    private void cancelAndNotify(Appointment appointment, String cause, String message) {
         appointment.setStatus(AppointmentStatus.da_huy);
 
         Notification notification = new Notification();
         notification.setAppointment(appointment);
         notification.setNotificationType(NotificationType.huy_lich);
-        notification.setContent(content(appointment, cause, request == null ? null : request.getMessage()));
+        notification.setContent(content(appointment, cause, message));
         notificationRepository.save(notification);
         eventPublisher.publishEvent(new NotificationCreatedEvent(notification.getNotificationId()));
-        return AffectedBookingDto.of(appointment, cause);
     }
 
     // Nhân viên thấy cả hai nguyên nhân (ưu tiên lịch làm việc); bác sĩ chỉ thấy nguyên nhân lộ trình

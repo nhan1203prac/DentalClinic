@@ -11,7 +11,7 @@ export function ProtectedRoute({ roles, children }) {
     return <Spin fullscreen />
   }
   if (!user) {
-    return <Navigate to="/dang-nhap" replace state={{ from: location.pathname }} />
+    return <Navigate to="/dang-nhap" replace state={{ from: location.pathname + location.search }} />
   }
   if (roles && !roles.includes(user.role)) {
     return (

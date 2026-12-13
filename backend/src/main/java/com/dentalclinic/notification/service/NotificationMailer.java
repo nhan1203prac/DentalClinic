@@ -82,9 +82,11 @@ public class NotificationMailer {
             case nhac_tai_kham -> n.getContent() + "\n\nĐặt lịch tại: "
                     + (n.getStep() != null ? base + "/app/dat-lich?buoc=" + n.getStep().getStepId() : base + "/app/dat-lich")
                     + "\n\nPhòng khám nha khoa";
-            case dat_lich -> n.getContent() + "\n\nXem lịch khám của bạn tại: " + base + "/app/lich-kham"
+            case dat_lich -> n.getContent() + "\n\nXem lịch khám của bạn tại: " + base + "/app/lich-kham?lich="
+                    + n.getAppointment().getAppointmentId()
                     + "\n\nPhòng khám nha khoa";
-            case huy_lich -> n.getContent() + "\n\nĐặt lịch tại: " + base + "/app/dat-lich" + "\n\nPhòng khám nha khoa";
+            case huy_lich -> n.getContent() + "\n\nĐặt lịch tại: " + base + "/app/dat-lich?nguoi="
+                    + patientOf(n).getPatientId() + "\n\nPhòng khám nha khoa";
         };
     }
 

@@ -7,12 +7,16 @@ export const NOTIFICATION_TYPES = {
   nhac_tai_kham: { color: 'blue', label: 'Nhắc tái khám' },
 }
 
-// Bấm vào thông báo: nhắc tái khám đặt thẳng lịch cho bước đó (BR-44), đặt lịch thì xem lịch khám, hủy lịch thì đặt lại từ đầu
+// Bấm vào thông báo: nhắc tái khám đặt thẳng lịch cho bước đó (BR-44); đặt lịch mở đúng lịch và người khám;
+// hủy lịch thì đặt lại, chọn sẵn người khám. Link trong email (NotificationMailer) theo cùng quy tắc
 export function notificationLink(n) {
   if (n.type === 'nhac_tai_kham' && n.stepId) {
     return `/app/dat-lich?buoc=${n.stepId}`
   }
-  return n.type === 'dat_lich' ? '/app/lich-kham' : '/app/dat-lich'
+  if (n.type === 'dat_lich' && n.appointmentId) {
+    return `/app/lich-kham?lich=${n.appointmentId}`
+  }
+  return n.patientId ? `/app/dat-lich?nguoi=${n.patientId}` : '/app/dat-lich'
 }
 
 export function formatSentAt(value) {

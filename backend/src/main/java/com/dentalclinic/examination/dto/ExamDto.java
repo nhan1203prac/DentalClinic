@@ -18,6 +18,8 @@ public class ExamDto {
     private final LocalDate appointmentDate;
     private final LocalTime appointmentTime;
     private final String status;
+    // Đã hoàn thành nhưng còn được sửa phần ghi chép (trong ngày khám, BR-33)
+    private final boolean correctable;
     private final String reason;
 
     private final Integer patientId;
