@@ -119,6 +119,31 @@ public class AssistantService {
         }
     }
 
+    // Kết quả một câu hỏi khi chạy bộ đánh giá: điểm cao nhất luôn được tính dù thấp hơn ngưỡng
+    public record EvalResult(List<VectorStore.Hit> hits, double bestScore, String reply, List<String> citedDocuments,
+            long searchMs, long geminiMs) {
+    }
+
+    // requirements 4.8: chạy đúng các bước tra cứu (tìm, đa dạng hóa, ngưỡng, Gemini, trích dẫn) cho một câu hỏi
+    // nhưng không lưu hội thoại và không giới hạn số câu mỗi phút
+    public EvalResult evaluate(String question, UserPrincipal user) {
+        long start = System.currentTimeMillis();
+        List<VectorStore.Hit> hits = search(question, user);
+        long searchMs = System.currentTimeMillis() - start;
+        double best = hits.isEmpty() ? 0 : hits.get(0).score();
+        if (best < properties.getScoreThreshold()) {
+            return new EvalResult(hits, best, NOT_FOUND, List.of(), searchMs, 0);
+        }
+        long geminiStart = System.currentTimeMillis();
+        String raw = geminiClient.generate(searchPrompt, buildTurns(List.of(), hits, question));
+        long geminiMs = System.currentTimeMillis() - geminiStart;
+        Cited cited = extractCitations(raw, hits);
+        Map<Integer, String> names = new HashMap<>();
+        hits.forEach(hit -> names.put(hit.documentId(), hit.documentName()));
+        List<String> documents = cited.sources().stream().map(source -> names.get(source.documentId())).distinct().toList();
+        return new EvalResult(hits, best, cited.text(), documents, searchMs, geminiMs);
+    }
+
     // BR-60, BR-64: kiểm tra độ dài và số câu mỗi phút trước khi làm gì khác
     private String validate(String question, UserPrincipal user) {
         String text = question == null ? "" : question.strip();

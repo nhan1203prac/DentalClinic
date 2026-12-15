@@ -30,17 +30,39 @@ class ChunkerTest {
     }
 
     @Test
-    void groupsHeading2UpToAbout400Words() {
+    void eachHeading2WithEnoughWordsIsItsOwnPiece() {
         List<Chunker.Piece> pieces = chunker.chunk("Phác đồ", List.of(
                 section(words("a", 150), "Viêm tủy", "I"),
                 section(words("b", 150), "Viêm tủy", "II"),
-                section(words("c", 150), "Viêm tủy", "III"),
-                section(words("d", 150), "Viêm tủy", "IV")));
+                section(words("c", 150), "Viêm tủy", "III")));
 
-        // 150 + 150 = 300, thêm 150 vượt 400 -> đoạn mới
+        assertThat(pieces).hasSize(3);
+        assertThat(pieces.get(1).location()).isEqualTo("Viêm tủy – II");
+        assertThat(pieces.get(1).text()).contains("II\nb0").doesNotContain("a0", "c0");
+    }
+
+    @Test
+    void groupsShortHeading2UntilAbout80Words() {
+        List<Chunker.Piece> pieces = chunker.chunk("Kỹ thuật", List.of(
+                section(words("a", 30), "Nhổ răng", "II. CHỈ ĐỊNH"),
+                section(words("b", 30), "Nhổ răng", "III. CHỐNG CHỈ ĐỊNH"),
+                section(words("c", 40), "Nhổ răng", "IV. CHUẨN BỊ"),
+                section(words("d", 200), "Nhổ răng", "V. CÁC BƯỚC")));
+
+        // 30 + 30 + 40 = 100 từ đủ dài nên mục V mở đoạn mới
         assertThat(pieces).hasSize(2);
-        assertThat(pieces.get(0).location()).isEqualTo("Viêm tủy – I … Viêm tủy – III");
-        assertThat(pieces.get(1).text()).contains("IV\nd0");
+        assertThat(pieces.get(0).location()).isEqualTo("Nhổ răng – II. CHỈ ĐỊNH … Nhổ răng – IV. CHUẨN BỊ");
+        assertThat(pieces.get(0).text()).contains("III. CHỐNG CHỈ ĐỊNH\nb0");
+        assertThat(pieces.get(1).text()).contains("V. CÁC BƯỚC\nd0");
+    }
+
+    @Test
+    void sectionsWithinOneHeading2StayTogether() {
+        List<Chunker.Piece> pieces = chunker.chunk("Kỹ thuật", List.of(
+                section(words("a", 150), "Nhổ răng", "V. CÁC BƯỚC", "1. Kiểm tra"),
+                section(words("b", 150), "Nhổ răng", "V. CÁC BƯỚC", "2. Thực hiện")));
+
+        assertThat(pieces).hasSize(1);
     }
 
     @Test

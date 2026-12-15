@@ -9,8 +9,9 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 
 // Chia đoạn theo cấu trúc tiêu đề (requirements 4.2):
-// (1) không gộp qua ranh giới Heading 1; (2) trong một Heading 1 gom các mục con tới khoảng 400 từ,
-// mục dài hơn 600 từ cắt theo đoạn văn, chồng lấn khoảng 50 từ; (3) đoạn cuối dưới 80 từ gộp vào đoạn trước
+// (1) không gộp qua ranh giới Heading 1; (2) trong một Heading 1 mỗi Heading 2 (I. Đại cương, IV. Chỉ định...) mở một đoạn mới,
+// trừ khi đoạn đang gom chưa đủ 80 từ thì gom tiếp mục kế (tối đa khoảng 400 từ); mục dài hơn 600 từ cắt theo
+// đoạn văn, chồng lấn khoảng 50 từ; (3) đoạn cuối dưới 80 từ gộp vào đoạn trước
 // cùng Heading 1; (4) các Heading 1 ngắn dưới 80 từ liền nhau gom chung tới khoảng 200 từ (tài liệu không có
 // Heading 2 thì Heading 1 ngắn đứng lẻ gộp vào đoạn trước);
 // (5) đầu mỗi đoạn ghi tên tài liệu và tên Heading 1 để vector biết đoạn thuộc bệnh hoặc chủ đề nào
@@ -36,6 +37,8 @@ public class Chunker {
         final Set<String> topics = new LinkedHashSet<>();
         final List<String> labels = new ArrayList<>();
         final StringBuilder body = new StringBuilder();
+        // Heading 2 của mục cuối đã thêm, để biết khi nào sang mục mới
+        String lastGroup = "";
         int words;
 
         boolean isEmpty() {
@@ -138,11 +141,16 @@ public class Chunker {
                 drafts.addAll(splitLong(topic, label, heading, section.text()));
                 continue;
             }
-            // (2) gom mục con tới khoảng 400 từ
-            if (!current.isEmpty() && current.words + count > MERGE_LIMIT_WORDS) {
+            // (2) sang Heading 2 mới thì mở đoạn mới nếu đoạn đang gom đủ dài; mục ngắn thì gom, tối đa khoảng 400 từ.
+            // Tách theo mục để câu hỏi về một mục (vd chống chỉ định) không bị loãng bởi các mục khác của cùng bài
+            String group = groupOf(section);
+            boolean newGroup = !group.equals(current.lastGroup);
+            if (!current.isEmpty() && (current.words + count > MERGE_LIMIT_WORDS
+                    || (newGroup && current.words >= MIN_WORDS))) {
                 current = flush(drafts, current);
             }
             current.add(topic, label, text, count);
+            current.lastGroup = group;
             if (current.words >= TARGET_WORDS) {
                 current = flush(drafts, current);
             }
@@ -217,6 +225,11 @@ public class Chunker {
     // PDF và phần trước Heading 1 đầu tiên không có Heading 1: coi là một nhóm chung
     private static String topicOf(TextExtractor.Section section) {
         return section.path().isEmpty() ? "" : section.path().get(0);
+    }
+
+    // Heading 2 của mục; tài liệu không có Heading 2 (PDF) coi là cùng một nhóm
+    private static String groupOf(TextExtractor.Section section) {
+        return section.path().size() < 2 ? "" : section.path().get(1);
     }
 
     // Tên các cấp tiêu đề dưới Heading 1 (Heading 2 – Heading 3...), ghi ở đầu phần chữ của mục
