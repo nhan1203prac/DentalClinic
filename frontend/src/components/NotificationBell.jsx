@@ -5,7 +5,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { useAutoReload } from '../hooks/useAutoReload'
 import { fetchNotifications, markAllNotificationsRead, markNotificationRead } from '../store/notificationSlice'
-import { NOTIFICATION_TYPES, formatSentAt, notificationLink } from '../utils/notification'
+import { NOTIFICATION_TYPES, formatSentAt } from '../utils/notification'
 
 const RELOAD_MS = 60000
 const PREVIEW = 5
@@ -24,7 +24,8 @@ export function NotificationBell() {
     if (!n.read) {
       dispatch(markNotificationRead(n.notificationId))
     }
-    navigate(notificationLink(n))
+    // Mở trang xem tất cả và làm nổi dòng vừa bấm; từ đó bấm tiếp mới sang trang xử lý
+    navigate(`/app/thong-bao?tb=${n.notificationId}`)
   }
 
   const content = (

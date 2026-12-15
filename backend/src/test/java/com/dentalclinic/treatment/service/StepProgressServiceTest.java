@@ -76,6 +76,20 @@ class StepProgressServiceTest {
     }
 
     @Test
+    void onlyTheFirstPendingStepIsNext() {
+        TreatmentStep later = new TreatmentStep();
+        later.setStepId(4);
+        later.setTreatmentPlan(plan);
+        when(stepRepository.findByTreatmentPlan_PlanIdInOrderByStepOrder(List.of(1))).thenReturn(List.of(step, later));
+
+        assertEquals(true, service.isNextPending(step));
+        assertEquals(false, service.isNextPending(later));
+        // bước trước đã làm hoặc đã hủy thì tới lượt bước sau
+        step.setStatus(StepStatus.huy);
+        assertEquals(true, service.isNextPending(later));
+    }
+
+    @Test
     void hidesStepOfAnotherPatientEverywhere() {
         appointment.setPatient(patient(6));
 

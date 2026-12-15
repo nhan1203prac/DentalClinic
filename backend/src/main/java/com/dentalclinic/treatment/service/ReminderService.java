@@ -34,7 +34,9 @@ public class ReminderService {
         int sent = 0;
         for (TreatmentStep step : stepRepository.findDue(StepStatus.chua_thuc_hien, PlanStatus.dang_thuc_hien,
                 today, today.plusDays(REMIND_DAYS))) {
-            if (stepProgressService.hasActiveAppointment(step.getStepId(), today) || remindedRecently(step, today)) {
+            // bước chưa tới lượt thì bệnh nhân chưa đặt được (BR-44) nên chưa nhắc
+            if (!stepProgressService.isNextPending(step)
+                    || stepProgressService.hasActiveAppointment(step.getStepId(), today) || remindedRecently(step, today)) {
                 continue;
             }
             Notification notification = new Notification();

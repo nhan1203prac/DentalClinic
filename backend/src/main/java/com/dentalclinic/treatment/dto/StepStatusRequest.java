@@ -10,7 +10,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-public class StepStatusRequest {
+public class StepStatusRequest extends PlanConfirmRequest {
     @NotNull(message = "Chưa chọn trạng thái")
     private StepStatus status;
 }

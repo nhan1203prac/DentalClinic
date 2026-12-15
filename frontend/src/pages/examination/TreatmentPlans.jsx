@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Card, Empty, Form, Input, List, Popconfirm, Space, Tag, Typography, message } from 'antd'
+import { Button, Card, Empty, Form, Input, List, Space, Tag, Typography, message } from 'antd'
 import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { treatmentApi } from '../../api/treatmentApi'
@@ -16,6 +16,7 @@ const PLAN_NAME_RULES = [{ required: true, whitespace: true, message: 'Chưa nh�
 
 // Lộ trình điều trị của người khám (BR-40, BR-41). Thay đổi lộ trình lưu ngay;
 // riêng "Làm trong lượt này" chỉ thêm dòng dịch vụ, lưu cùng hồ sơ khám.
+// Dừng, hủy, khôi phục không cần đang khám (BR-46); tạo, sửa, thêm bước thì cần (editable)
 export function TreatmentPlans({ patientId, plans, editable, linkedStepIds, onPlanChanged, onPerform }) {
   // { type: 'create' } | { type: 'rename', plan } | { type: 'addStep', plan } | { type: 'editStep', step }
   const [dialog, setDialog] = useState(null)
@@ -31,7 +32,7 @@ export function TreatmentPlans({ patientId, plans, editable, linkedStepIds, onPl
   }
 
   function stepActions(plan, step) {
-    if (!editable || step.status === 'da_thuc_hien') {
+    if (step.status === 'da_thuc_hien') {
       return []
     }
     // Lộ trình đã hoàn thành: chỉ khôi phục bước đã hủy (lộ trình tự mở lại, BR-46)
@@ -41,7 +42,7 @@ export function TreatmentPlans({ patientId, plans, editable, linkedStepIds, onPl
         : []
     }
     const actions = []
-    if (isPerformable(plan, step)) {
+    if (editable && isPerformable(plan, step)) {
       actions.push(
         linkedStepIds.includes(step.stepId) ? (
           <Typography.Text key="linked" type="secondary">Đã có trong lượt này</Typography.Text>
@@ -50,30 +51,28 @@ export function TreatmentPlans({ patientId, plans, editable, linkedStepIds, onPl
         ),
       )
     }
-    actions.push(<Button key="edit" type="link" size="small" onClick={() => setDialog({ type: 'editStep', step })}>Sửa</Button>)
+    if (editable) {
+      actions.push(<Button key="edit" type="link" size="small" onClick={() => setDialog({ type: 'editStep', step })}>Sửa</Button>)
+    }
     actions.push(
       step.status === 'huy' ? (
         <Button key="restore" type="link" size="small" disabled={busy} onClick={() => manage.onRestoreStep(step)}>Khôi phục</Button>
       ) : (
-        <Popconfirm key="cancel" title={`Hủy bước ${step.stepOrder}?`} description="Lịch hẹn chưa khám của bước này sẽ được liệt kê để báo và hủy." okText="Hủy bước" cancelText="Không" onConfirm={() => manage.onCancelStep(step)}>
-          <Button type="link" size="small" danger disabled={busy}>Hủy bước</Button>
-        </Popconfirm>
+        <Button key="cancel" type="link" size="small" danger disabled={busy} onClick={() => manage.onCancelStep(step)}>Hủy bước</Button>
       ),
     )
     return actions
   }
 
   function planActions(plan) {
-    if (!editable || plan.status === 'hoan_thanh') {
+    if (plan.status === 'hoan_thanh') {
       return null
     }
     return (
       <Space wrap>
-        <Button size="small" onClick={() => setDialog({ type: 'rename', plan })}>Đổi tên</Button>
+        {editable && <Button size="small" onClick={() => setDialog({ type: 'rename', plan })}>Đổi tên</Button>}
         {plan.steps.some((s) => s.status === 'chua_thuc_hien') && (
-          <Popconfirm title="Dừng lộ trình?" description="Hủy mọi bước còn chờ; lịch hẹn chưa khám của chúng sẽ được liệt kê để báo và hủy." okText="Dừng lộ trình" cancelText="Không" okButtonProps={{ danger: true }} onConfirm={() => manage.onStop(plan)}>
-            <Button size="small" danger disabled={busy}>Dừng lộ trình</Button>
-          </Popconfirm>
+          <Button size="small" danger disabled={busy} onClick={() => manage.onStop(plan)}>Dừng lộ trình</Button>
         )}
       </Space>
     )

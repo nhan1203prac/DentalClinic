@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { Button, Form, Input, Modal, Popconfirm, Radio, Table, Typography, TimePicker, message } from 'antd'
 import dayjs from 'dayjs'
 import { scheduleApi } from '../../api/scheduleApi'
+import { ConfirmCancelModal } from '../../components/ConfirmCancelModal'
 import { EntityFormModal } from '../../components/EntityFormModal'
 import { errorMessage } from '../../utils/formErrors'
 import { shortTime } from '../../utils/week'
-import { ConfirmCancelModal } from './ConfirmCancelModal'
 
 const TIME_FORMAT = 'HH:mm'
 const DEFAULT_RANGE = ['08:00', '17:00']
@@ -145,7 +145,7 @@ export function ScheduleCellModal({ cell, weekStart, onClose, onSaved }) {
     {pending && (
       <ConfirmCancelModal
         affected={pending.affected}
-        dayOff={pending.data.status === 'nghi'}
+        action={pending.data.status === 'nghi' ? 'Cho nghỉ' : 'Đổi giờ'}
         onBack={() => setPending(null)}
         onConfirm={confirmCancel}
       />

@@ -51,6 +51,7 @@ class ReminderServiceTest {
         step.setPlannedDate(LocalDate.of(2026, 12, 12));
         when(stepRepository.findDue(StepStatus.chua_thuc_hien, PlanStatus.dang_thuc_hien, TODAY, TODAY.plusDays(3)))
                 .thenReturn(List.of(step));
+        when(stepProgressService.isNextPending(step)).thenReturn(true);
     }
 
     @Test

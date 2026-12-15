@@ -57,6 +57,16 @@ public class StepProgressService {
         return service == null ? null : service.getServiceId();
     }
 
+    // BR-44: bước kế tiếp là bước đang chờ có thứ tự nhỏ nhất của lộ trình; bệnh nhân chỉ đặt được bước này
+    public boolean isNextPending(TreatmentStep step) {
+        return stepRepository
+                .findByTreatmentPlan_PlanIdInOrderByStepOrder(List.of(step.getTreatmentPlan().getPlanId())).stream()
+                .filter(s -> s.getStatus() == StepStatus.chua_thuc_hien)
+                .findFirst()
+                .map(s -> s.getStepId().equals(step.getStepId()))
+                .orElse(false);
+    }
+
     // BR-43, BR-44: bước đã có lịch còn hiệu lực từ hôm nay trở đi
     public boolean hasActiveAppointment(Integer stepId, LocalDate today) {
         return appointmentDetailRepository

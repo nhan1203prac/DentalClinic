@@ -91,6 +91,11 @@ public class StaffCancellationService {
         appointments.forEach(a -> cancelAndNotify(a, CAUSE_SCHEDULE, message));
     }
 
+    // BR-46: người dừng lộ trình hoặc hủy bước đã xác nhận thì hủy luôn các lịch gắn với bước đó
+    public void cancelForPlanChange(List<Appointment> appointments, String message) {
+        appointments.forEach(a -> cancelAndNotify(a, CAUSE_PLAN, message));
+    }
+
     private void cancelAndNotify(Appointment appointment, String cause, String message) {
         appointment.setStatus(AppointmentStatus.da_huy);
 

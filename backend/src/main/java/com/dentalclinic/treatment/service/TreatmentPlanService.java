@@ -12,7 +12,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.dentalclinic.account.entity.Doctor;
 import com.dentalclinic.account.repository.DoctorRepository;
+import com.dentalclinic.appointment.entity.Appointment;
 import com.dentalclinic.appointment.entity.AppointmentStatus;
+import com.dentalclinic.appointment.service.StaffCancellationService;
 import com.dentalclinic.appointment.repository.AppointmentRepository;
 import com.dentalclinic.catalog.entity.DentalService;
 import com.dentalclinic.catalog.entity.ServiceStatus;
@@ -23,6 +25,7 @@ import com.dentalclinic.patient.repository.PatientRepository;
 import com.dentalclinic.security.UserPrincipal;
 import com.dentalclinic.appointment.dto.AffectedBookingDto;
 import com.dentalclinic.treatment.dto.PlanChangeDto;
+import com.dentalclinic.treatment.dto.PlanConfirmRequest;
 import com.dentalclinic.treatment.dto.PlanCreateRequest;
 import com.dentalclinic.treatment.dto.PlanDto;
 import com.dentalclinic.treatment.dto.PlanUpdateRequest;
@@ -51,6 +54,7 @@ public class TreatmentPlanService {
     private final DentalServiceRepository dentalServiceRepository;
     private final StepProgressService stepProgressService;
     private final Clock clock;
+    private final StaffCancellationService staffCancellationService;
 
     @Transactional(readOnly = true)
     public List<PlanDto> plansOf(Integer patientId) {
@@ -128,26 +132,29 @@ public class TreatmentPlanService {
     // Dừng lộ trình do nhân viên hay bác sĩ (kể cả khi không đang khám người đó, vì bệnh nhân có thể gọi điện báo
     // không điều trị nữa): hủy mọi bước còn chờ. Đã làm ít nhất một bước thì lộ trình hoàn thành (BR-45), chưa làm
     // bước nào thì chuyển tam_dung và không còn bước chờ, tức "đã dừng". Lịch hẹn chưa khám gắn với các bước vừa hủy
-    // được trả về để báo và hủy.
+    // được trả về; cancelAffected thì hủy luôn và thông báo, dryRun thì chỉ xem trước.
     @Transactional
-    public PlanChangeDto stopPlan(Integer planId) {
+    public PlanChangeDto stopPlan(Integer planId, PlanConfirmRequest options) {
         TreatmentPlan plan = planRepository.findById(planId)
                 .orElseThrow(() -> new AppException(ResponseCode.TREATMENT_PLAN_NOT_FOUND));
         checkEditable(plan);
         List<TreatmentStep> steps = stepsOf(planId);
         List<TreatmentStep> pending = steps.stream().filter(st -> st.getStatus() == StepStatus.chua_thuc_hien).toList();
+        List<Integer> pendingIds = pending.stream().map(TreatmentStep::getStepId).toList();
+        if (options.isDryRun()) {
+            return new PlanChangeDto(PlanDto.of(plan, steps), toDtos(linkedAppointments(pendingIds)));
+        }
         pending.forEach(st -> st.setStatus(StepStatus.huy));
         stepProgressService.refreshPlanStatus(plan);
         if (plan.getStatus() != PlanStatus.hoan_thanh) {
             plan.setStatus(PlanStatus.tam_dung);
         }
-        return new PlanChangeDto(PlanDto.of(plan, steps),
-                affectedAppointments(pending.stream().map(TreatmentStep::getStepId).toList()));
+        return new PlanChangeDto(PlanDto.of(plan, steps), settle(pendingIds, options));
     }
 
     // Hủy hoặc khôi phục một bước. Bước đã thực hiện không đổi được; hủy bước cuối đang chờ có thể làm xong lộ trình
     @Transactional
-    public PlanChangeDto changeStep(Integer stepId, StepStatus status) {
+    public PlanChangeDto changeStep(Integer stepId, StepStatus status, PlanConfirmRequest options) {
         if (status != StepStatus.huy && status != StepStatus.chua_thuc_hien) {
             throw new AppException(ResponseCode.BAD_REQUEST, "Chỉ chuyển được sang hủy hoặc chưa thực hiện");
         }
@@ -161,19 +168,34 @@ public class TreatmentPlanService {
         if (step.getStatus() == StepStatus.da_thuc_hien) {
             throw new AppException(ResponseCode.STEP_NOT_AVAILABLE, "Bước đã thực hiện, không đổi được");
         }
+        boolean cancelling = status == StepStatus.huy;
+        if (options.isDryRun()) {
+            return new PlanChangeDto(PlanDto.of(plan, stepsOf(plan.getPlanId())),
+                    cancelling ? toDtos(linkedAppointments(List.of(stepId))) : List.of());
+        }
         step.setStatus(status);
         stepProgressService.refreshPlanStatus(plan);
         return new PlanChangeDto(PlanDto.of(plan, stepsOf(plan.getPlanId())),
-                status == StepStatus.huy ? affectedAppointments(List.of(stepId)) : List.of());
+                cancelling ? settle(List.of(stepId), options) : List.of());
     }
 
-    private List<AffectedBookingDto> affectedAppointments(List<Integer> stepIds) {
-        if (stepIds.isEmpty()) {
-            return List.of();
+    // Lịch chưa khám gắn với các bước; đã xác nhận thì hủy luôn
+    private List<AffectedBookingDto> settle(List<Integer> stepIds, PlanConfirmRequest options) {
+        List<Appointment> linked = linkedAppointments(stepIds);
+        List<AffectedBookingDto> result = toDtos(linked);
+        if (options.isCancelAffected()) {
+            staffCancellationService.cancelForPlanChange(linked, options.getMessage());
         }
-        return appointmentRepository.findLinkedToSteps(stepIds, AFFECTED_STATUSES, LocalDate.now(clock)).stream()
-                .map(a -> AffectedBookingDto.of(a, "lo_trinh"))
-                .toList();
+        return result;
+    }
+
+    private List<Appointment> linkedAppointments(List<Integer> stepIds) {
+        return stepIds.isEmpty() ? List.of()
+                : appointmentRepository.findLinkedToSteps(stepIds, AFFECTED_STATUSES, LocalDate.now(clock));
+    }
+
+    private static List<AffectedBookingDto> toDtos(List<Appointment> appointments) {
+        return appointments.stream().map(a -> AffectedBookingDto.of(a, "lo_trinh")).toList();
     }
 
     private TreatmentStep newStep(TreatmentPlan plan, int order, StepRequest request) {

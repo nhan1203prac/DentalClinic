@@ -26,6 +26,8 @@ function Body({ affected, onClose, onCancelled, title }) {
   const [working, setWorking] = useState(false)
 
   const pending = rows.filter((r) => r.state !== 'done')
+  // Chỉ một lịch thì nút trên dòng trùng với nút ở chân hộp nên bỏ nút trên dòng
+  const single = rows.length === 1
 
   async function cancelRows(targets) {
     setWorking(true)
@@ -60,7 +62,7 @@ function Body({ affected, onClose, onCancelled, title }) {
         <Space>
           <Button onClick={onClose} disabled={working}>Để sau</Button>
           <Button type="primary" danger disabled={pending.length === 0} loading={working} onClick={() => cancelRows(pending)}>
-            Hủy tất cả ({pending.length})
+            {single ? 'Hủy lịch này' : `Hủy tất cả (${pending.length})`}
           </Button>
         </Space>
       }
@@ -87,7 +89,7 @@ function Body({ affected, onClose, onCancelled, title }) {
             actions={[
               a.state === 'done' ? (
                 <Tag color="green" key="done">Đã hủy</Tag>
-              ) : (
+              ) : !single && (
                 <Button key="cancel" danger size="small" disabled={working} onClick={() => cancelRows([a])}>Hủy lịch</Button>
               ),
             ]}

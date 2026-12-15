@@ -7,7 +7,9 @@ export const treatmentApi = {
   addStep: (planId, data) => request({ method: 'POST', url: `/lo-trinh/${planId}/buoc`, data }),
   updateStep: (stepId, data) => request({ method: 'PUT', url: `/buoc/${stepId}`, data }),
   // BR-46: nhân viên và bác sĩ dừng lộ trình (hủy mọi bước còn chờ). Trả { plan, affectedAppointments }
-  stopPlan: (planId) => request({ method: 'POST', url: `/lo-trinh/${planId}/dung` }),
+  // options: { dryRun } xem trước lịch bị ảnh hưởng, { cancelAffected, message } xác nhận hủy luôn
+  stopPlan: (planId, options) => request({ method: 'POST', url: `/lo-trinh/${planId}/dung`, data: options }),
   // status: huy | chua_thuc_hien (khôi phục). Trả { plan, affectedAppointments }
-  changeStep: (stepId, status) => request({ method: 'PATCH', url: `/buoc/${stepId}/trang-thai`, data: { status } }),
+  changeStep: (stepId, status, options) =>
+    request({ method: 'PATCH', url: `/buoc/${stepId}/trang-thai`, data: { status, ...options } }),
 }

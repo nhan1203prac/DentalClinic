@@ -6,6 +6,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { bookingApi } from '../../api/bookingApi'
 import { fetchFreeSlots, fetchMyPatients } from '../../store/bookingSlice'
+import { fetchNotifications } from '../../store/notificationSlice'
 import { errorMessage } from '../../utils/formErrors'
 import { ConfirmStep } from './ConfirmStep'
 import { DetailStep } from './DetailStep'
@@ -72,6 +73,8 @@ function NewBookingPage() {
         serviceIds: draft.serviceIds,
       })
       message.success('Đặt lịch thành công')
+      // Đặt lịch sinh thông báo ngay; tải lại để chuông không phải chờ lượt tự tải
+      dispatch(fetchNotifications())
       navigate(`/app/lich-kham?lich=${result.appointmentId}`)
     } catch (e) {
       if (e instanceof ApiError && SLOT_ERRORS.includes(e.code)) {

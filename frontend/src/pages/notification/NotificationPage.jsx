@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Alert, Badge, Button, Empty, List, Segmented, Skeleton, Space, Tag, Typography } from 'antd'
 import { useDispatch, useSelector } from 'react-redux'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAutoReload } from '../../hooks/useAutoReload'
 import { fetchNotifications, markAllNotificationsRead, markNotificationRead } from '../../store/notificationSlice'
 import { NOTIFICATION_TYPES, formatSentAt, notificationLink } from '../../utils/notification'
@@ -17,6 +17,8 @@ export function NotificationPage() {
   const navigate = useNavigate()
   const { items, unreadCount, status, error } = useSelector((state) => state.notifications)
   const [filter, setFilter] = useState('all')
+  // ?tb=ID: thông báo vừa bấm ở chuông
+  const picked = Number(useSearchParams()[0].get('tb'))
 
   useAutoReload(fetchNotifications)
 
@@ -47,7 +49,7 @@ export function NotificationPage() {
           rowKey="notificationId"
           locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={filter === 'unread' ? 'Không còn thông báo chưa đọc' : 'Chưa có thông báo nào'} /> }}
           renderItem={(n) => (
-            <List.Item style={{ cursor: 'pointer', background: n.read ? undefined : '#f0f7ff' }} onClick={() => open(n)}>
+            <List.Item style={{ cursor: 'pointer', background: n.notificationId === picked ? '#e3efec' : n.read ? undefined : '#f0f7ff' }} onClick={() => open(n)}>
               <div style={{ width: '100%' }}>
                 <Space size={6} wrap>
                   {!n.read && <Badge status="processing" />}

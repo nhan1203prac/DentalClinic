@@ -65,7 +65,8 @@ class TreatmentPlanServiceTest {
         service = new TreatmentPlanService(planRepository, stepRepository, appointmentRepository,
                 mock(PatientRepository.class), doctorRepository, mock(DentalServiceRepository.class),
                 stepProgressService,
-                Clock.fixed(TODAY.atTime(9, 0).atZone(ZONE).toInstant(), ZONE));
+                Clock.fixed(TODAY.atTime(9, 0).atZone(ZONE).toInstant(), ZONE),
+                mock(com.dentalclinic.appointment.service.StaffCancellationService.class));
 
         Patient patient = new Patient();
         patient.setPatientId(5);
@@ -192,7 +193,7 @@ class TreatmentPlanServiceTest {
     void stoppingCancelsPendingStepsAndMarksPlanStoppedWhenNothingWasDone() {
         when(appointmentRepository.findLinkedToSteps(eq(List.of(3)), any(), eq(TODAY))).thenReturn(List.of(linkedAppointment()));
 
-        var change = service.stopPlan(1);
+        var change = service.stopPlan(1, new com.dentalclinic.treatment.dto.PlanConfirmRequest());
 
         assertEquals(StepStatus.huy, step.getStatus());
         assertEquals(PlanStatus.tam_dung, plan.getStatus());
@@ -208,7 +209,7 @@ class TreatmentPlanServiceTest {
             return null;
         }).when(stepProgressService).refreshPlanStatus(plan);
 
-        service.stopPlan(1);
+        service.stopPlan(1, new com.dentalclinic.treatment.dto.PlanConfirmRequest());
 
         assertEquals(PlanStatus.hoan_thanh, plan.getStatus());
     }
@@ -217,8 +218,8 @@ class TreatmentPlanServiceTest {
     void completedPlanCannotBeChangedByStatusApi() {
         plan.setStatus(PlanStatus.hoan_thanh);
 
-        assertEquals(ResponseCode.PLAN_NOT_EDITABLE, codeOf(() -> service.stopPlan(1)));
-        assertEquals(ResponseCode.PLAN_NOT_EDITABLE, codeOf(() -> service.changeStep(3, StepStatus.huy)));
+        assertEquals(ResponseCode.PLAN_NOT_EDITABLE, codeOf(() -> service.stopPlan(1, new com.dentalclinic.treatment.dto.PlanConfirmRequest())));
+        assertEquals(ResponseCode.PLAN_NOT_EDITABLE, codeOf(() -> service.changeStep(3, StepStatus.huy, new com.dentalclinic.treatment.dto.PlanConfirmRequest())));
     }
 
     @Test
@@ -230,7 +231,7 @@ class TreatmentPlanServiceTest {
             return null;
         }).when(stepProgressService).refreshPlanStatus(plan);
 
-        service.changeStep(3, StepStatus.chua_thuc_hien);
+        service.changeStep(3, StepStatus.chua_thuc_hien, new com.dentalclinic.treatment.dto.PlanConfirmRequest());
 
         assertEquals(StepStatus.chua_thuc_hien, step.getStatus());
         assertEquals(PlanStatus.dang_thuc_hien, plan.getStatus());
@@ -240,7 +241,7 @@ class TreatmentPlanServiceTest {
     void cancellingStepListsItsAppointmentsAndRefreshesPlan() {
         when(appointmentRepository.findLinkedToSteps(eq(List.of(3)), any(), eq(TODAY))).thenReturn(List.of(linkedAppointment()));
 
-        var change = service.changeStep(3, StepStatus.huy);
+        var change = service.changeStep(3, StepStatus.huy, new com.dentalclinic.treatment.dto.PlanConfirmRequest());
 
         assertEquals(StepStatus.huy, step.getStatus());
         assertEquals(1, change.getAffectedAppointments().size());
@@ -250,13 +251,13 @@ class TreatmentPlanServiceTest {
     @Test
     void restoringStepHasNoAffectedAppointmentsAndDoneStepIsLocked() {
         step.setStatus(StepStatus.huy);
-        var change = service.changeStep(3, StepStatus.chua_thuc_hien);
+        var change = service.changeStep(3, StepStatus.chua_thuc_hien, new com.dentalclinic.treatment.dto.PlanConfirmRequest());
 
         assertEquals(StepStatus.chua_thuc_hien, step.getStatus());
         assertTrue(change.getAffectedAppointments().isEmpty());
 
         step.setStatus(StepStatus.da_thuc_hien);
-        assertEquals(ResponseCode.STEP_NOT_AVAILABLE, codeOf(() -> service.changeStep(3, StepStatus.huy)));
-        assertEquals(ResponseCode.BAD_REQUEST, codeOf(() -> service.changeStep(3, StepStatus.da_thuc_hien)));
+        assertEquals(ResponseCode.STEP_NOT_AVAILABLE, codeOf(() -> service.changeStep(3, StepStatus.huy, new com.dentalclinic.treatment.dto.PlanConfirmRequest())));
+        assertEquals(ResponseCode.BAD_REQUEST, codeOf(() -> service.changeStep(3, StepStatus.da_thuc_hien, new com.dentalclinic.treatment.dto.PlanConfirmRequest())));
     }
 }

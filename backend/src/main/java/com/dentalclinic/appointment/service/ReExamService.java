@@ -43,12 +43,13 @@ public class ReExamService {
     private final Clock clock;
     private final BookingNotifier bookingNotifier;
 
-    // Bước chưa thực hiện của lộ trình đang chạy và chưa có lịch, của mọi người khám thuộc tài khoản
+    // Bước kế tiếp của mỗi lộ trình đang chạy và chưa có lịch, của mọi người khám thuộc tài khoản
     @Transactional(readOnly = true)
     public List<ReExamStepDto> pendingSteps(UserPrincipal user) {
         LocalDate today = LocalDate.now(clock);
         return stepRepository.findPendingByAccount(user.getAccountId(), StepStatus.chua_thuc_hien, PlanStatus.dang_thuc_hien)
                 .stream()
+                .filter(stepProgressService::isNextPending)
                 .filter(step -> !stepProgressService.hasActiveAppointment(step.getStepId(), today))
                 .map(ReExamStepDto::of)
                 .toList();
@@ -98,6 +99,9 @@ public class ReExamService {
         }
         if (step.getStatus() != StepStatus.chua_thuc_hien) {
             throw new AppException(ResponseCode.STEP_NOT_AVAILABLE, "Bước đã thực hiện hoặc đã hủy");
+        }
+        if (!stepProgressService.isNextPending(step)) {
+            throw new AppException(ResponseCode.STEP_NOT_AVAILABLE, "Cần làm bước trước trong lộ trình rồi mới đặt được bước này");
         }
         DentalService service = step.getDentalService();
         if (service == null || service.getStatus() != ServiceStatus.kich_hoat) {

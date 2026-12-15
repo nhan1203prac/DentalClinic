@@ -96,6 +96,7 @@ class ReExamServiceTest {
         schedule.setWorkDate(TODAY.plusDays(2));
 
         when(stepRepository.findWithLockByStepId(3)).thenReturn(Optional.of(step));
+        when(stepProgressService.isNextPending(step)).thenReturn(true);
         when(workScheduleRepository.findById(7)).thenReturn(Optional.of(schedule));
     }
 
@@ -132,6 +133,14 @@ class ReExamServiceTest {
         assertEquals(DetailStatus.dang_ky, detail.getValue().getStatus());
         assertEquals("Trám răng", detail.getValue().getDentalService().getServiceName());
         verify(bookingNotifier).bookingConfirmed(appointment.getValue(), List.of("Trám răng"));
+    }
+
+    @Test
+    void refusesStepWhileAnEarlierOneIsPending() {
+        when(stepProgressService.isNextPending(step)).thenReturn(false);
+
+        assertEquals(ResponseCode.STEP_NOT_AVAILABLE, codeOf(OWNER));
+        verify(bookingService, never()).saveAppointment(any());
     }
 
     @Test

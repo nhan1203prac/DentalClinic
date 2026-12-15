@@ -1,4 +1,4 @@
-import { Button, Card, Empty, List, Popconfirm, Progress, Space, Tag, Typography } from 'antd'
+import { Button, Card, Empty, List, Progress, Space, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
 import { STEP_STATUSES, nextStep, planStatusInfo } from '../../utils/treatment'
 import { PlanSections } from './PlanSections'
@@ -8,18 +8,7 @@ function PlanButtons({ plan, manage }) {
   if (plan.status === 'hoan_thanh' || !plan.steps.some((s) => s.status === 'chua_thuc_hien')) {
     return null
   }
-  return (
-    <Popconfirm
-      title="Dừng lộ trình?"
-      description="Hủy mọi bước còn chờ. Các lịch hẹn chưa khám của chúng sẽ được liệt kê để báo và hủy."
-      okText="Dừng lộ trình"
-      cancelText="Không"
-      okButtonProps={{ danger: true }}
-      onConfirm={() => manage.onStop(plan)}
-    >
-      <Button size="small" danger disabled={manage.busy}>Dừng lộ trình</Button>
-    </Popconfirm>
-  )
+  return <Button size="small" danger disabled={manage.busy} onClick={() => manage.onStop(plan)}>Dừng lộ trình</Button>
 }
 
 function StepButton({ plan, step, manage }) {
@@ -28,17 +17,7 @@ function StepButton({ plan, step, manage }) {
     return <Button type="link" size="small" disabled={manage.busy} onClick={() => manage.onRestoreStep(step)}>Khôi phục</Button>
   }
   if (step.status === 'chua_thuc_hien' && plan.status !== 'hoan_thanh') {
-    return (
-      <Popconfirm
-        title={`Hủy bước ${step.stepOrder}?`}
-        description="Lịch hẹn chưa khám của bước này sẽ được liệt kê để báo và hủy."
-        okText="Hủy bước"
-        cancelText="Không"
-        onConfirm={() => manage.onCancelStep(step)}
-      >
-        <Button type="link" size="small" danger disabled={manage.busy}>Hủy bước</Button>
-      </Popconfirm>
-    )
+    return <Button type="link" size="small" danger disabled={manage.busy} onClick={() => manage.onCancelStep(step)}>Hủy bước</Button>
   }
   return null
 }

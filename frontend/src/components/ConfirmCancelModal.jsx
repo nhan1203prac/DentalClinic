@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Alert, Input, Modal, Table, Tag } from 'antd'
-import { shortTime } from '../../utils/week'
+import dayjs from 'dayjs'
+import { shortTime } from '../utils/week'
 
 const STATUS = { da_dat: 'Đã đặt', da_den: 'Đã đến' }
 
-// BR-15: xác nhận một lần trước khi đổi lịch làm việc kéo theo hủy lịch hẹn
-export function ConfirmCancelModal({ affected, dayOff, onBack, onConfirm }) {
+// Xác nhận một lần trước một thay đổi kéo theo hủy lịch hẹn (BR-15, BR-46).
+// action là tên thay đổi, đặt trước "và hủy N lịch" trên nút
+export function ConfirmCancelModal({ affected, action, onBack, onConfirm }) {
   const [note, setNote] = useState('')
   const [working, setWorking] = useState(false)
 
@@ -20,7 +22,7 @@ export function ConfirmCancelModal({ affected, dayOff, onBack, onConfirm }) {
       open
       width={720}
       title={`${affected.length} lịch hẹn sẽ bị hủy`}
-      okText={`${dayOff ? 'Cho nghỉ' : 'Đổi giờ'} và hủy ${affected.length} lịch`}
+      okText={`${action} và hủy ${affected.length} lịch`}
       cancelText="Không đổi"
       okButtonProps={{ danger: true }}
       confirmLoading={working}
@@ -42,6 +44,8 @@ export function ConfirmCancelModal({ affected, dayOff, onBack, onConfirm }) {
         dataSource={affected}
         columns={[
           { title: 'Giờ', dataIndex: 'appointmentTime', render: shortTime, width: 70 },
+          // Lịch của một buổi làm việc cùng ngày nên không có cột này
+          ...(affected[0]?.appointmentDate ? [{ title: 'Ngày', dataIndex: 'appointmentDate', render: (v) => dayjs(v).format('DD/MM/YYYY'), width: 110 }] : []),
           { title: 'Người khám', dataIndex: 'patientName' },
           { title: 'Điện thoại', dataIndex: 'phone' },
           { title: 'Trạng thái', dataIndex: 'status', render: (v) => <Tag>{STATUS[v] ?? v}</Tag> },

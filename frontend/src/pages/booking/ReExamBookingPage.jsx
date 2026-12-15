@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { bookingApi } from '../../api/bookingApi'
 import { fetchFreeSlots, fetchReExamSteps } from '../../store/bookingSlice'
+import { fetchNotifications } from '../../store/notificationSlice'
 import { errorMessage } from '../../utils/formErrors'
 import { shortTime } from '../../utils/week'
 import { MAX_BOOKING_DAYS } from './bookingConstants'
@@ -61,6 +62,8 @@ export function ReExamBookingPage({ stepId }) {
         reason: reason.trim() || undefined,
       })
       message.success('Đặt lịch tái khám thành công')
+      // Đặt lịch sinh thông báo ngay; tải lại để chuông không phải chờ lượt tự tải
+      dispatch(fetchNotifications())
       navigate(`/app/lich-kham?lich=${result.appointmentId}`)
     } catch (e) {
       if (e instanceof ApiError && SLOT_ERRORS.includes(e.code)) {
