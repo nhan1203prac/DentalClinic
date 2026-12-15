@@ -1,11 +1,9 @@
 package com.dentalclinic.appointment.controller;
 
-import java.util.List;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -23,11 +21,6 @@ import com.dentalclinic.security.UserPrincipal;
 @PreAuthorize("hasAnyRole('NHAN_VIEN', 'BAC_SI')")
 public class StaffCancellationController {
     private final StaffCancellationService staffCancellationService;
-
-    @GetMapping("/can-huy")
-    public ApiResponse<List<AffectedBookingDto>> affected(@AuthenticationPrincipal UserPrincipal user) {
-        return ApiResponse.success(staffCancellationService.listAffected(user));
-    }
 
     @PatchMapping("/{id}/huy-boi-nhan-vien")
     public ApiResponse<AffectedBookingDto> cancel(@PathVariable Integer id,

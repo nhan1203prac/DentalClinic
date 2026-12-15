@@ -12,7 +12,6 @@ import { BookingPage } from './pages/booking/BookingPage'
 import { ExamPage } from './pages/examination/ExamPage'
 import { CheckInPage } from './pages/examination/CheckInPage'
 import { QueuePage } from './pages/examination/QueuePage'
-import { StaffCancelPage } from './pages/examination/StaffCancelPage'
 import { PublicLayout } from './layouts/PublicLayout'
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage'
 import { LoginPage } from './pages/auth/LoginPage'
@@ -48,7 +47,6 @@ const APP_PAGES = {
   '/app/benh-nhan': PatientSearchPage,
   '/app/tiep-nhan': CheckInPage,
   '/app/hang-cho': QueuePage,
-  '/app/huy-lich': StaffCancelPage,
   '/app/tai-lieu': DocumentPage,
   '/app/tai-khoan': ProfilePage,
   '/app/dat-ho': StaffBookingPage,

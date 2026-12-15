@@ -9,7 +9,6 @@ import {
   ProfileOutlined,
   ScheduleOutlined,
   SearchOutlined,
-  StopOutlined,
   TeamOutlined,
   UnorderedListOutlined,
   UserOutlined,
@@ -31,7 +30,6 @@ export const APP_MENU = [
 
   { path: '/app/tiep-nhan', label: 'Tiếp nhận hôm nay', icon: <ContactsOutlined />, roles: ['nhan_vien'] },
   { path: '/app/dat-ho', label: 'Đặt lịch hộ', icon: <CalendarOutlined />, roles: ['nhan_vien'] },
-  { path: '/app/huy-lich', label: 'Lịch cần hủy', icon: <StopOutlined />, roles: ['nhan_vien'] },
 
   { path: '/app/hang-cho', label: 'Hàng chờ hôm nay', icon: <UnorderedListOutlined />, roles: ['bac_si'] },
   { path: '/app/lich-lam-viec', label: 'Lịch làm việc', icon: <ScheduleOutlined />, roles: ['bac_si'] },

@@ -31,9 +31,10 @@ import com.dentalclinic.security.UserPrincipal;
 import com.dentalclinic.treatment.entity.PlanStatus;
 import com.dentalclinic.treatment.entity.StepStatus;
 
-// Hủy lịch bị ảnh hưởng, kèm thông báo cho người đặt (BR-15, BR-50, BR-51). Hai nguyên nhân:
-// - lich_lam_viec: bác sĩ nghỉ hoặc đổi giờ làm (chỉ nhân viên xử lý);
-// - lo_trinh: lịch gắn với bước đã hủy hoặc lộ trình đã dừng (nhân viên và bác sĩ xử lý).
+// Hủy lịch kèm thông báo cho người đặt (BR-15, BR-46, BR-47, BR-50, BR-51). Ba nguyên nhân:
+// - lich_lam_viec: bác sĩ nghỉ hoặc đổi giờ làm (chủ phòng khám xác nhận ở màn sắp lịch; nhân viên dọn lịch sót);
+// - lo_trinh: lịch gắn với bước đã hủy hoặc lộ trình đã dừng (nhân viên và bác sĩ);
+// - yeu_cau_benh_nhan: bệnh nhân gọi điện nhờ, chỉ nhân viên.
 @Service
 @RequiredArgsConstructor
 public class StaffCancellationService {
@@ -43,7 +44,6 @@ public class StaffCancellationService {
 
     private static final List<AppointmentStatus> CANCELLABLE =
             List.of(AppointmentStatus.da_dat, AppointmentStatus.da_den);
-    private static final LocalDate OLDEST = LocalDate.of(2000, 1, 1);
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -54,17 +54,6 @@ public class StaffCancellationService {
     private final ClinicProperties clinicProperties;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
-
-    @Transactional(readOnly = true)
-    public List<AffectedBookingDto> listAffected(UserPrincipal user) {
-        // lấy cả lịch đã qua ngày: lịch của lộ trình đã dừng không bị job ghi vắng mặt nên cần được dọn
-        List<Appointment> candidates = appointmentRepository.findFrom(OLDEST, CANCELLABLE);
-        Set<Integer> planInactive = planInactiveIds(candidates);
-        return candidates.stream()
-                .map(a -> causeOf(a, planInactive.contains(a.getAppointmentId()), user).map(cause -> AffectedBookingDto.of(a, cause)))
-                .flatMap(Optional::stream)
-                .toList();
-    }
 
     // Đổi trạng thái và tạo thông báo trong cùng transaction. Khóa buổi làm việc để không đụng với tiếp nhận
     // hoặc bắt đầu khám đang diễn ra; READ_COMMITTED để đọc được thay đổi vừa commit sau khi lấy khóa.

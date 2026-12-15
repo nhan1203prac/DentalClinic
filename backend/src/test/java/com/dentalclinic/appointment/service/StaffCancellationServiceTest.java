@@ -87,21 +87,31 @@ class StaffCancellationServiceTest {
 
         when(workScheduleRepository.lockByAppointment(1)).thenReturn(Optional.of(schedule));
         when(appointmentRepository.findDetailById(1)).thenReturn(Optional.of(appointment));
-        when(appointmentRepository.findFrom(any(), any())).thenReturn(List.of(appointment));
     }
 
     private ResponseCode cancelCode() {
         return assertThrows(AppException.class, () -> service.cancel(1, null, STAFF)).getResponseCode();
     }
 
+    // Nguyên nhân hủy của lịch hiện tại; lịch được đặt lại trạng thái để thử nhiều lần
+    private String causeFor(UserPrincipal user) {
+        appointment.setStatus(AppointmentStatus.da_dat);
+        return service.cancel(1, null, user).getCause();
+    }
+
+    private ResponseCode refusedFor(UserPrincipal user) {
+        appointment.setStatus(AppointmentStatus.da_dat);
+        return assertThrows(AppException.class, () -> service.cancel(1, null, user)).getResponseCode();
+    }
+
     @Test
-    void listsOnlyAppointmentsOutsideTheShift() {
-        assertTrue(service.listAffected(STAFF).isEmpty());
+    void causeIsTheShiftOnlyForAppointmentsOutsideIt() {
+        assertEquals("yeu_cau_benh_nhan", causeFor(STAFF));
         schedule.setEndTime(LocalTime.of(16, 30));
-        assertEquals(1, service.listAffected(STAFF).size());
+        assertEquals("lich_lam_viec", causeFor(STAFF));
         schedule.setEndTime(LocalTime.of(17, 0));
         schedule.setStatus(ScheduleStatus.nghi);
-        assertEquals(1, service.listAffected(STAFF).size());
+        assertEquals("lich_lam_viec", causeFor(STAFF));
     }
 
     @Test
@@ -150,17 +160,17 @@ class StaffCancellationServiceTest {
     }
 
     @Test
-    void appointmentOfCancelledStepOrPausedPlanIsAffectedForStaffAndDoctor() {
+    void appointmentOfCancelledStepOrPausedPlanCanBeCancelledByStaffAndDoctor() {
         linkStep(StepStatus.huy, PlanStatus.dang_thuc_hien);
-        assertEquals("lo_trinh", service.listAffected(STAFF).get(0).getCause());
-        assertEquals("lo_trinh", service.listAffected(DOCTOR).get(0).getCause());
+        assertEquals("lo_trinh", causeFor(STAFF));
+        assertEquals("lo_trinh", causeFor(DOCTOR));
 
         linkStep(StepStatus.chua_thuc_hien, PlanStatus.tam_dung);
-        assertEquals(1, service.listAffected(DOCTOR).size());
+        assertEquals("lo_trinh", causeFor(DOCTOR));
 
         linkStep(StepStatus.chua_thuc_hien, PlanStatus.dang_thuc_hien);
-        assertTrue(service.listAffected(DOCTOR).isEmpty());
-        assertTrue(service.listAffected(STAFF).isEmpty());
+        assertEquals(ResponseCode.APPOINTMENT_NOT_AFFECTED, refusedFor(DOCTOR));
+        assertEquals("yeu_cau_benh_nhan", causeFor(STAFF));
     }
 
     @Test
@@ -168,7 +178,6 @@ class StaffCancellationServiceTest {
         schedule.setWorkDate(TODAY.minusDays(3));
         linkStep(StepStatus.huy, PlanStatus.dang_thuc_hien);
 
-        assertEquals(1, service.listAffected(STAFF).size());
         assertEquals("da_huy", service.cancel(1, null, STAFF).getStatus());
     }
 
@@ -176,18 +185,13 @@ class StaffCancellationServiceTest {
     void doctorCannotCancelBecauseOfDoctorLeaveButStaffCan() {
         schedule.setStatus(ScheduleStatus.nghi);
 
-        assertEquals(1, service.listAffected(STAFF).size());
-        assertEquals("lich_lam_viec", service.listAffected(STAFF).get(0).getCause());
-        assertTrue(service.listAffected(DOCTOR).isEmpty());
-        assertEquals(ResponseCode.APPOINTMENT_NOT_AFFECTED,
-                assertThrows(AppException.class, () -> service.cancel(1, null, DOCTOR)).getResponseCode());
+        assertEquals("lich_lam_viec", causeFor(STAFF));
+        assertEquals(ResponseCode.APPOINTMENT_NOT_AFFECTED, refusedFor(DOCTOR));
     }
 
     @Test
     void staffCancelsAnyUpcomingAppointmentOnPatientRequestButDoctorCannot() {
         // buổi vẫn làm việc đủ giờ và không liên quan lộ trình
-        assertTrue(service.listAffected(STAFF).isEmpty());
-
         assertEquals("yeu_cau_benh_nhan", service.cancel(1, null, STAFF).getCause());
 
         ArgumentCaptor<Notification> saved = ArgumentCaptor.forClass(Notification.class);

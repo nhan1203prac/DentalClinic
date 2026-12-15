@@ -92,9 +92,9 @@ export function CheckInPage() {
         if (a.status !== 'da_dat') {
           return '—'
         }
-        // buổi đã nghỉ thì không tiếp nhận, phải hủy lịch ở màn "Hủy lịch do bác sĩ nghỉ"
+        // buổi đã nghỉ thì không tiếp nhận; lịch sót được hủy giúp ở Tra cứu bệnh nhân (BR-47)
         if (a.doctorOff) {
-          return <Link to="/app/huy-lich"><Tag color="red" style={{ marginInlineEnd: 0 }}>Bác sĩ nghỉ · hủy lịch</Tag></Link>
+          return <Link to="/app/benh-nhan"><Tag color="red" style={{ marginInlineEnd: 0 }}>Bác sĩ nghỉ · hủy lịch</Tag></Link>
         }
         return (
           <Popconfirm
