@@ -17,7 +17,7 @@ public class AiProperties {
     private int maxPerDoc = 2;
     private int topK = 6;
     // BR-62: đoạn tốt nhất có điểm cosine dưới ngưỡng này thì trả "Không tìm thấy", không gọi Gemini
-    private double scoreThreshold = 0.6;
+    private double scoreThreshold = 0.65;
     // BR-64: độ dài tối đa của câu hỏi và số câu mỗi phút của một tài khoản
     private int maxChars = 1000;
     private int questionsPerMinute = 20;
