@@ -97,7 +97,7 @@ function NewBookingPage() {
   }
 
   return (
-    <>
+    <div style={{ maxWidth: 860 }}>
       <Typography.Title level={2}>Đặt lịch khám</Typography.Title>
       <Steps current={step} items={STEP_TITLES.map((title) => ({ title }))} responsive style={{ marginBottom: 24 }} />
       {loadError && <Alert type="error" showIcon message={loadError} style={{ marginBottom: 16 }} />}
@@ -135,6 +135,6 @@ function NewBookingPage() {
           )}
         </>
       )}
-    </>
+    </div>
   )
 }

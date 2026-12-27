@@ -40,7 +40,7 @@ export function ResetPasswordPage() {
       {error && (
         <Alert type="error" showIcon message={error} description={<Link to="/quen-mat-khau">Gửi lại link mới</Link>} style={{ marginBottom: 16 }} />
       )}
-      <Form form={form} layout="vertical" onFinish={onFinish} requiredMark={false}>
+      <Form form={form} layout="vertical" onFinish={onFinish}>
         <Form.Item
           name="newPassword"
           label="Mật khẩu mới"

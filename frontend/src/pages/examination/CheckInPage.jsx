@@ -116,7 +116,7 @@ export function CheckInPage() {
       <Typography.Title level={2}>Tiếp nhận hôm nay</Typography.Title>
       <Typography.Paragraph type="secondary">{dayjs().format('dddd, DD/MM/YYYY')}</Typography.Paragraph>
       <Space wrap style={{ marginBottom: 16 }}>
-        <Input.Search allowClear placeholder="Tìm theo tên hoặc số điện thoại" value={keyword} onChange={(e) => setKeyword(e.target.value)} style={{ width: 280 }} />
+        <Input.Search allowClear placeholder="Tìm theo tên hoặc số điện thoại" value={keyword} onChange={(e) => setKeyword(e.target.value)} style={{ width: 340 }} />
         <Segmented options={FILTERS} value={filter} onChange={setFilter} />
         <Button icon={<ReloadOutlined />} onClick={() => dispatch(fetchCheckIns())}>Tải lại</Button>
       </Space>

@@ -24,44 +24,47 @@ export function PublicLayout() {
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Layout.Header style={{ display: 'flex', alignItems: 'center', gap: 16, borderBottom: '1px solid #e4ded1' }}>
-        <Link to="/"><Brand /></Link>
-        <Menu
-          mode="horizontal"
-          items={NAV_ITEMS}
-          selectedKeys={selectedKey ? [selectedKey] : []}
-          style={{ flex: 1, minWidth: 0, borderBottom: 'none' }}
-        />
-        {user ? (
-          <Dropdown
-            menu={{
-              items: [
-                { key: 'app', icon: <UserOutlined />, label: 'Vào hệ thống', onClick: () => navigate('/app') },
-                {
-                  key: 'logout',
-                  icon: <LogoutOutlined />,
-                  label: 'Đăng xuất',
-                  onClick: async () => {
-                    await logout()
-                    navigate('/')
+      <Layout.Header style={{ borderBottom: '1px solid #e4ded1', padding: 0 }}>
+        {/* cùng khung rộng 1200 với nội dung và chân trang để logo, nội dung, chân trang thẳng một lề trái */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, maxWidth: 1200, margin: '0 auto', padding: '0 16px', height: '100%' }}>
+          <Link to="/"><Brand /></Link>
+          <Menu
+            mode="horizontal"
+            items={NAV_ITEMS}
+            selectedKeys={selectedKey ? [selectedKey] : []}
+            style={{ flex: 1, minWidth: 0, borderBottom: 'none' }}
+          />
+          {user ? (
+            <Dropdown
+              menu={{
+                items: [
+                  { key: 'app', icon: <UserOutlined />, label: 'Vào hệ thống', onClick: () => navigate('/app') },
+                  {
+                    key: 'logout',
+                    icon: <LogoutOutlined />,
+                    label: 'Đăng xuất',
+                    onClick: async () => {
+                      await logout()
+                      navigate('/')
+                    },
                   },
-                },
-              ],
-            }}
-          >
-            <Button icon={user.avatarUrl ? <Avatar size={22} src={user.avatarUrl} /> : <UserOutlined />}>{user.username} ({ROLE_LABELS[user.role]})</Button>
-          </Dropdown>
-        ) : (
-          <Space>
-            <Link to="/dang-nhap"><Button>Đăng nhập</Button></Link>
-            <Link to="/dang-ky"><Button type="primary">Đăng ký</Button></Link>
-          </Space>
-        )}
+                ],
+              }}
+            >
+              <Button icon={user.avatarUrl ? <Avatar size={22} src={user.avatarUrl} /> : <UserOutlined />}>{user.username} ({ROLE_LABELS[user.role]})</Button>
+            </Dropdown>
+          ) : (
+            <Space>
+              <Link to="/dang-nhap"><Button>Đăng nhập</Button></Link>
+              <Link to="/dang-ky"><Button type="primary">Đăng ký</Button></Link>
+            </Space>
+          )}
+        </div>
       </Layout.Header>
       <Layout.Content style={{ padding: '24px 16px', maxWidth: 1200, width: '100%', margin: '0 auto' }}>
         <Outlet />
       </Layout.Content>
-      <Layout.Footer style={{ background: 'transparent', color: '#6b7672', fontSize: 13 }}>Phòng khám nha khoa · Đồ án tốt nghiệp</Layout.Footer>
+      <Layout.Footer style={{ background: 'transparent', color: '#6b7672', fontSize: 13, maxWidth: 1200, width: '100%', margin: '0 auto', padding: '24px 16px' }}>Phòng khám nha khoa · Đồ án tốt nghiệp</Layout.Footer>
     </Layout>
   )
 }

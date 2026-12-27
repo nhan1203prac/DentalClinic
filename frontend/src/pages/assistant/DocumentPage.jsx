@@ -139,7 +139,7 @@ export function DocumentPage() {
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
       <Space style={{ width: '100%', justifyContent: 'space-between' }} wrap>
-        <Typography.Title level={4} style={{ margin: 0 }}>
+        <Typography.Title level={2} style={{ margin: 0 }}>
           Tài liệu nội bộ
         </Typography.Title>
         {types.length > 0 && (

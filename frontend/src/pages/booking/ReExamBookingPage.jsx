@@ -98,7 +98,7 @@ export function ReExamBookingPage({ stepId }) {
   }
 
   return (
-    <>
+    <div style={{ maxWidth: 860 }}>
       <Typography.Title level={2}>Đặt lịch tái khám</Typography.Title>
       <Descriptions bordered size="small" column={1} style={{ marginBottom: 24 }}>
         <Descriptions.Item label="Người khám">{step.patientName}</Descriptions.Item>
@@ -139,6 +139,6 @@ export function ReExamBookingPage({ stepId }) {
           </div>
         </>
       )}
-    </>
+    </div>
   )
 }

@@ -1,9 +1,17 @@
 import { useState } from 'react'
-import { Button, Card, DatePicker, Form, Input, Radio, Select, Space, Tag, Typography } from 'antd'
+import { Button, Card, DatePicker, Form, Input, Radio, Select, Space, Tag, Typography, message } from 'antd'
 import dayjs from 'dayjs'
 import { RELATIONS, historyLabel, relationLabel } from './bookingConstants'
 
 const NEW = 'new'
+
+// Ô ngày tự trả về giá trị cũ khi gõ ngày tương lai, nên báo lý do ngay lúc rời ô (BR-03)
+function warnFutureBirthDate(e) {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(e.target.value.trim())
+  if (m && dayjs(`${m[3]}-${m[2]}-${m[1]}`).isAfter(dayjs())) {
+    message.warning('Ngày sinh phải trước hôm nay')
+  }
+}
 
 // Bước 1: chọn người khám có sẵn hoặc nhập người khám mới (BR-03)
 export function PatientStep({ patients, draft, onNext }) {
@@ -64,18 +72,17 @@ export function PatientStep({ patients, draft, onNext }) {
         <Form
           form={form}
           layout="vertical"
-          requiredMark={false}
           style={{ marginTop: 16 }}
           initialValues={saved ? { ...saved, dateOfBirth: dayjs(saved.dateOfBirth) } : undefined}
         >
           <Form.Item name="fullName" label="Họ tên" rules={[{ required: true, whitespace: true, message: 'Nhập họ tên' }, { max: 100, message: 'Tối đa 100 ký tự' }]}>
             <Input />
           </Form.Item>
-          <Form.Item name="relationship" label="Quan hệ với chủ tài khoản (không bắt buộc)">
+          <Form.Item name="relationship" label="Quan hệ với chủ tài khoản">
             <Select allowClear options={RELATIONS} />
           </Form.Item>
           <Form.Item name="dateOfBirth" label="Ngày sinh" rules={[{ required: true, message: 'Chọn ngày sinh' }]}>
-            <DatePicker format="DD/MM/YYYY" disabledDate={(d) => d.isAfter(dayjs())} style={{ width: '100%' }} />
+            <DatePicker format="DD/MM/YYYY" disabledDate={(d) => d.isAfter(dayjs())} onBlur={warnFutureBirthDate} style={{ width: '100%' }} />
           </Form.Item>
           <Form.Item name="gender" label="Giới tính">
             <Select allowClear options={['Nam', 'Nữ', 'Khác'].map((v) => ({ value: v, label: v }))} />

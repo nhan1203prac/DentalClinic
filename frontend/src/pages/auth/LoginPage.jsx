@@ -33,7 +33,7 @@ export function LoginPage() {
     <Card style={{ maxWidth: 420, margin: '32px auto' }}>
       <Typography.Title level={3} style={{ textAlign: 'center' }}>Đăng nhập</Typography.Title>
       {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
-      <Form form={form} layout="vertical" onFinish={onFinish} requiredMark={false}>
+      <Form form={form} layout="vertical" onFinish={onFinish}>
         <Form.Item name="username" label="Tên đăng nhập" rules={[{ required: true, message: 'Nhập tên đăng nhập' }]}>
           <Input autoFocus autoComplete="username" />
         </Form.Item>

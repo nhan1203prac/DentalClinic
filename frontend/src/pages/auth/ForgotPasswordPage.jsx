@@ -35,7 +35,7 @@ export function ForgotPasswordPage() {
           description="Nếu email này đã đăng ký, link đặt lại mật khẩu đã được gửi, kèm tên đăng nhập của bạn. Link có hạn 15 phút. Không thấy thư thì xem mục thư rác hoặc liên hệ phòng khám."
         />
       ) : (
-        <Form layout="vertical" onFinish={onFinish} requiredMark={false}>
+        <Form layout="vertical" onFinish={onFinish}>
           <Form.Item name="email" label="Email đã đăng ký" rules={[{ required: true, message: 'Nhập email' }, { type: 'email', message: 'Email không hợp lệ' }]}>
             <Input autoFocus autoComplete="email" />
           </Form.Item>

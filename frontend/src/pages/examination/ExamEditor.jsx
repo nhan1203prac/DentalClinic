@@ -156,11 +156,25 @@ export function ExamEditor({ initialExam }) {
     setBusy(null)
   }
 
+  // BR-31: bấm nhầm người thì trả về hàng chờ; backend từ chối nếu đã ghi nội dung
+  async function giveBack() {
+    setBusy('giveBack')
+    try {
+      await examinationApi.changeStatus(exam.appointmentId, 'da_den')
+      setDirty(false)
+      message.success('Đã trả về hàng chờ')
+      navigate('/app/hang-cho')
+    } catch (e) {
+      message.error(errorMessage(e))
+    }
+    setBusy(null)
+  }
+
   const backButton = <Button icon={<ArrowLeftOutlined />} onClick={dirty ? undefined : () => navigate('/app/hang-cho')}>Về hàng chờ</Button>
 
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-      <Space wrap>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
         {dirty ? (
           <Popconfirm title="Rời trang khi chưa lưu?" okText="Bỏ thay đổi" cancelText="Ở lại" onConfirm={() => navigate('/app/hang-cho')}>
             {backButton}
@@ -173,7 +187,19 @@ export function ExamEditor({ initialExam }) {
         <Typography.Text type="secondary">
           {dayjs(exam.appointmentDate).format('DD/MM/YYYY')} · hẹn {shortTime(exam.appointmentTime)}
         </Typography.Text>
-      </Space>
+        {editable && (
+          <Popconfirm
+            title={`Trả ${exam.patientName} về hàng chờ?`}
+            description={dirty ? 'Nội dung chưa lưu sẽ mất. Chỉ được khi chưa lưu gì vào hồ sơ.' : 'Chỉ được khi chưa ghi gì vào hồ sơ.'}
+            okText="Trả về"
+            cancelText="Không"
+            onConfirm={giveBack}
+          >
+            {/* nằm bên phải, tách khỏi nút "Về hàng chờ" (chỉ quay lại danh sách) để không nhầm hai việc */}
+            <Button style={{ marginLeft: 'auto' }} loading={busy === 'giveBack'}>Trả bệnh nhân về hàng chờ</Button>
+          </Popconfirm>
+        )}
+      </div>
 
       {!editable && (
         <Alert
@@ -198,7 +224,7 @@ export function ExamEditor({ initialExam }) {
       <PreviousVisits patientId={exam.patientId} currentExamId={exam.examRecordId} />
 
       <Card title="Nội dung khám">
-        <Form form={form} name="exam" layout="vertical" requiredMark={false} disabled={!writable} initialValues={notesOf(initialExam)} onValuesChange={() => setDirty(true)}>
+        <Form form={form} name="exam" layout="vertical" disabled={!writable} initialValues={notesOf(initialExam)} onValuesChange={() => setDirty(true)}>
           {NOTE_FIELDS.map((f) => (
             <Form.Item key={f.name} name={f.name} label={f.label} rules={[{ max: 5000, message: 'Tối đa 5000 ký tự' }]}>
               <Input.TextArea autoSize={{ minRows: f.rows, maxRows: 10 }} />

@@ -21,20 +21,28 @@ function DailyChart({ daily }) {
   const max = Math.max(1, ...daily.map((d) => d.total))
   const width = 100 / daily.length
   return (
-    <svg viewBox="0 0 100 40" preserveAspectRatio="none" style={{ width: '100%', height: 160 }} role="img" aria-label="Số lượt khám mỗi ngày">
-      {daily.map((d, i) => {
-        const total = (d.total / max) * 36
-        const done = (d.completed / max) * 36
-        return (
-          <g key={d.date}>
-            <title>{`${dayjs(d.date).format('DD/MM')}: ${d.total} lượt, ${d.completed} hoàn thành`}</title>
-            <rect x={i * width + width * 0.1} y={38 - total} width={width * 0.8} height={total} fill="#9cc9c1" />
-            <rect x={i * width + width * 0.1} y={38 - done} width={width * 0.8} height={done} fill="#0f6b5f" />
-          </g>
-        )
-      })}
-      <line x1="0" y1="38" x2="100" y2="38" stroke="#d9d9d9" strokeWidth="0.3" />
-    </svg>
+    <>
+      <svg viewBox="0 0 100 40" preserveAspectRatio="none" style={{ width: '100%', height: 160 }} role="img" aria-label="Số lượt khám mỗi ngày">
+        {daily.map((d, i) => {
+          const total = (d.total / max) * 36
+          const done = (d.completed / max) * 36
+          return (
+            <g key={d.date}>
+              <title>{`${dayjs(d.date).format('DD/MM')}: ${d.total} lượt, ${d.completed} hoàn thành`}</title>
+              <rect x={i * width + width * 0.1} y={38 - total} width={width * 0.8} height={total} fill="#9cc9c1" />
+              <rect x={i * width + width * 0.1} y={38 - done} width={width * 0.8} height={done} fill="#0f6b5f" />
+            </g>
+          )
+        })}
+        <line x1="0" y1="38" x2="100" y2="38" stroke="#d9d9d9" strokeWidth="0.3" />
+      </svg>
+      {/* mốc ngày hai đầu và giá trị cao nhất để biết cột ứng với khoảng nào */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4, fontSize: 12, color: '#8c8c8c' }}>
+        <span>{dayjs(daily[0].date).format('DD/MM')}</span>
+        <span>Cột cao nhất: {max} lượt/ngày</span>
+        <span>{dayjs(daily[daily.length - 1].date).format('DD/MM')}</span>
+      </div>
+    </>
   )
 }
 
@@ -61,7 +69,7 @@ export function StatisticsPage() {
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
       <Space wrap align="center">
-        <Typography.Title level={4} style={{ margin: 0 }}>Thống kê</Typography.Title>
+        <Typography.Title level={2} style={{ margin: 0 }}>Thống kê</Typography.Title>
         <DatePicker.RangePicker
           allowClear={false}
           format="DD/MM/YYYY"
@@ -77,24 +85,24 @@ export function StatisticsPage() {
       {data && !loading && (
         <>
           <Row gutter={[16, 16]}>
-            <Col xs={12} md={6}><Card><Statistic title="Tổng lịch hẹn" value={data.totalAppointments} /></Card></Col>
-            <Col xs={12} md={6}><Card><Statistic title="Đã khám xong" value={data.appointmentsByStatus.hoan_thanh} /></Card></Col>
-            <Col xs={12} md={6}><Card><Statistic title="Bệnh nhân mới" value={data.newPatients} /></Card></Col>
-            <Col xs={12} md={6}>
+            <Col xs={12} md={8}><Card><Statistic title="Tổng lịch hẹn" value={data.totalAppointments} /></Card></Col>
+            <Col xs={12} md={8}><Card><Statistic title="Đã khám xong" value={data.appointmentsByStatus.hoan_thanh} /></Card></Col>
+            <Col xs={12} md={8}><Card><Statistic title="Bệnh nhân mới" value={data.newPatients} /></Card></Col>
+            <Col xs={12} md={8}>
               <Card>
                 <Tooltip title="Tổng giá hiện tại của các dịch vụ đã thực hiện. Hệ thống không lưu giá tại thời điểm làm nên đây chỉ là số ước tính.">
                   <Statistic title="Doanh thu ước tính" value={formatVnd(data.estimatedRevenue)} />
                 </Tooltip>
               </Card>
             </Col>
-            <Col xs={12} md={6}>
+            <Col xs={12} md={8}>
               <Card>
                 <Tooltip title="Vắng mặt / (hoàn thành + vắng mặt)">
                   <Statistic title="Tỉ lệ vắng mặt" value={percent(data.noShowRate)} />
                 </Tooltip>
               </Card>
             </Col>
-            <Col xs={12} md={6}>
+            <Col xs={12} md={8}>
               <Card>
                 <Tooltip title="Lịch đã hủy / tổng lịch hẹn">
                   <Statistic title="Tỉ lệ hủy lịch" value={percent(data.cancelRate)} />

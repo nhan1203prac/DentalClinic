@@ -128,7 +128,7 @@ export function StaffBookingPage() {
 
   return (
     <div style={{ maxWidth: 860 }}>
-      <Typography.Title level={4}>Đặt lịch hộ bệnh nhân</Typography.Title>
+      <Typography.Title level={2}>Đặt lịch hộ bệnh nhân</Typography.Title>
       <Steps current={step} items={STEP_TITLES.map((title) => ({ title }))} size="small" responsive style={{ marginBottom: 24 }} />
       {patient && step > 0 && (
         <Alert type="info" showIcon style={{ marginBottom: 16 }} message={`Bệnh nhân: ${patient.fullName} · ${dayjs(patient.dateOfBirth).format('DD/MM/YYYY')} · ${patient.phone}`} />

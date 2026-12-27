@@ -41,13 +41,12 @@ export function DetailStep({ patient, draft, onBack, onNext }) {
       <Form
         form={form}
         layout="vertical"
-        requiredMark={false}
         initialValues={{ medicalHistories: draft.history, reason: draft.reason, serviceIds: draft.serviceIds }}
       >
         <Form.Item name="reason" label="Lý do khám" rules={[{ max: 500, message: 'Tối đa 500 ký tự' }]}>
           <Input.TextArea rows={3} placeholder="Ví dụ: đau răng hàm dưới bên phải" />
         </Form.Item>
-        <Form.Item name="serviceIds" label="Dịch vụ muốn đăng ký (không bắt buộc)">
+        <Form.Item name="serviceIds" label="Dịch vụ muốn đăng ký">
           <Select
             mode="multiple"
             allowClear

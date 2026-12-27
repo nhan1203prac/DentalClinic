@@ -4,6 +4,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Tiêu đề đầu trang không có lề trên, để cùng một chiều cao ở mọi màn hình (lề mặc định của Ant Design đẩy nó xuống) */
+.ant-layout-content > h2.ant-typography:first-child,
+.ant-layout-content > div > h2.ant-typography:first-child {
+  margin-top: 0;
+}
+
 /* Tiêu đề trang gọn hơn, chữ đậm vừa thay vì đậm mặc định */
 h1.ant-typography,
 h2.ant-typography,
@@ -11,4 +17,14 @@ h3.ant-typography,
 h4.ant-typography {
   font-weight: 600;
   letter-spacing: -0.01em;
+}
+
+/* Màn hẹp: nút mở menu nằm trong thanh trên cùng, không đè lên tiêu đề trang */
+.ant-layout .ant-layout-sider-zero-width-trigger {
+  top: 8px;
+  width: 40px;
+  height: 40px;
+  line-height: 40px;
+  inset-inline-end: -48px;
+  border-radius: 4px;
 }

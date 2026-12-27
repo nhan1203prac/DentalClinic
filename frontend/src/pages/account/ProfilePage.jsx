@@ -83,7 +83,7 @@ export function ProfilePage() {
           <Descriptions.Item label="Vai trò"><Tag color="blue">{ROLE_LABELS[user.role]}</Tag></Descriptions.Item>
         </Descriptions>
         {contactError && <Alert type="error" showIcon message={contactError} style={{ marginBottom: 16 }} />}
-        <Form form={contactForm} layout="vertical" requiredMark={false} initialValues={{ phone: user.phone, email: user.email ?? '' }} onFinish={saveContact}>
+        <Form form={contactForm} layout="vertical" initialValues={{ phone: user.phone, email: user.email ?? '' }} onFinish={saveContact}>
           <Form.Item name="phone" label="Số điện thoại" rules={PHONE_RULES}>
             <Input inputMode="numeric" maxLength={15} />
           </Form.Item>
@@ -96,7 +96,7 @@ export function ProfilePage() {
 
       <Card title="Đổi mật khẩu">
         {passwordError && <Alert type="error" showIcon message={passwordError} style={{ marginBottom: 16 }} />}
-        <Form form={passwordForm} layout="vertical" requiredMark={false} onFinish={savePassword}>
+        <Form form={passwordForm} layout="vertical" onFinish={savePassword}>
           <Form.Item name="currentPassword" label="Mật khẩu hiện tại" rules={[{ required: true, message: 'Vui lòng nhập mật khẩu hiện tại' }]}>
             <Input.Password autoComplete="current-password" />
           </Form.Item>

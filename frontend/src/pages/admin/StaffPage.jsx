@@ -63,8 +63,17 @@ export function StaffPage() {
 
   const columns = [
     { title: '', dataIndex: 'avatarUrl', width: 64, render: (url) => <Avatar src={url} icon={<UserOutlined />} /> },
-    { title: 'Họ tên', dataIndex: 'fullName' },
-    { title: 'Tên đăng nhập', dataIndex: 'username', responsive: ['md'] },
+    // Tên đăng nhập xếp dưới họ tên để bảng đủ rộng, nút Sửa/Khóa không bị đẩy ra ngoài khung
+    {
+      title: 'Họ tên',
+      dataIndex: 'fullName',
+      render: (name, row) => (
+        <>
+          <div>{name}</div>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>{row.username}</Typography.Text>
+        </>
+      ),
+    },
     { title: 'Số điện thoại', dataIndex: 'phone' },
     { title: 'Email', dataIndex: 'email', responsive: ['lg'], render: (v) => v ?? '—' },
     { title: 'Ngày vào làm', dataIndex: 'hireDate', responsive: ['lg'], render: (v) => (v ? dayjs(v).format('DD/MM/YYYY') : '—') },

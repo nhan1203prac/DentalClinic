@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Button, Space, Table, Typography, message } from 'antd'
+import { Alert, Button, Popconfirm, Space, Table, Typography, message } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useDispatch, useSelector } from 'react-redux'
@@ -34,6 +34,17 @@ export function QueuePage() {
     }
   }
 
+  // BR-31: trả về hàng chờ khi bấm nhầm người; backend chỉ cho khi hồ sơ còn trống
+  async function giveBack(visit) {
+    try {
+      await examinationApi.changeStatus(visit.appointmentId, 'da_den')
+      message.success('Đã trả về hàng chờ')
+    } catch (e) {
+      message.error(errorMessage(e))
+    }
+    dispatch(fetchQueue())
+  }
+
   const waiting = items.filter((v) => v.status === 'da_den').length
 
   const columns = [
@@ -61,13 +72,34 @@ export function QueuePage() {
       render: (_, v) => {
         if (v.status === 'da_den') {
           return (
-            <Button type="primary" size="small" loading={starting === v.appointmentId} onClick={() => start(v)}>
-              Bắt đầu khám
-            </Button>
+            <Popconfirm
+              title={`Bắt đầu khám ${v.patientName}?`}
+              description="Mỗi lúc chỉ khám một người."
+              okText="Bắt đầu"
+              cancelText="Chưa"
+              onConfirm={() => start(v)}
+            >
+              <Button type="primary" size="small" loading={starting === v.appointmentId}>
+                Bắt đầu khám
+              </Button>
+            </Popconfirm>
           )
         }
         if (v.status === 'dang_kham') {
-          return <Button type="primary" ghost size="small" onClick={() => navigate(`/app/kham/${v.examRecordId}`)}>Mở màn khám</Button>
+          return (
+            <Space size={4}>
+              <Popconfirm
+                title={`Trả ${v.patientName} về hàng chờ?`}
+                description="Chỉ được khi chưa ghi gì vào hồ sơ."
+                okText="Trả về"
+                cancelText="Không"
+                onConfirm={() => giveBack(v)}
+              >
+                <Button size="small">Trả về hàng chờ</Button>
+              </Popconfirm>
+              <Button type="primary" ghost size="small" onClick={() => navigate(`/app/kham/${v.examRecordId}`)}>Mở màn khám</Button>
+            </Space>
+          )
         }
         if (v.status === 'hoan_thanh') {
           return <Button type="link" size="small" onClick={() => navigate(`/app/kham/${v.examRecordId}`)}>Xem hồ sơ</Button>

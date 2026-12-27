@@ -37,7 +37,7 @@ function FormModalBody({ title, initialValues, okText = 'LÆ°u', cancelText = 'Há
     <Modal title={title} open onCancel={onCancel} onOk={handleOk} confirmLoading={submitting}
       okText={okText} cancelText={cancelText} maskClosable={false}>
       {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
-      <Form form={form} layout="vertical" requiredMark={false} initialValues={initialValues}>
+      <Form form={form} layout="vertical" initialValues={initialValues}>
         {children}
       </Form>
     </Modal>

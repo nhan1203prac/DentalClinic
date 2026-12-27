@@ -54,7 +54,8 @@ export function AppLayout() {
             </Dropdown>
           </Space>
         </Layout.Header>
-        <Layout.Content style={{ padding: 24 }}>
+        {/* chừa chỗ dưới cho nút trợ lý nổi để không che dòng cuối của bảng */}
+        <Layout.Content style={{ padding: role === 'benh_nhan' ? 24 : '24px 24px 88px' }}>
           <Outlet />
         </Layout.Content>
       </Layout>

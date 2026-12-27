@@ -17,6 +17,9 @@ import './index.css'
 
 dayjs.locale('vi')
 
+// File locale của antd là CommonJS nên Vite bọc thêm một lớp; không mở lớp này thì ô ngày/giờ hiện tiếng Anh
+const locale = viVN.default ?? viVN
+
 // message.success(...) gọi tĩnh không đọc được theme của ConfigProvider nên khai báo thêm ở đây
 ConfigProvider.config({ theme: appTheme })
 
@@ -24,7 +27,7 @@ store.dispatch(restoreSession())
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <ConfigProvider locale={viVN} theme={appTheme}>
+    <ConfigProvider locale={locale} theme={appTheme}>
       <Provider store={store}>
         <BrowserRouter>
           <App />

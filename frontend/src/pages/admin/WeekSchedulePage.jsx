@@ -57,15 +57,18 @@ export function WeekSchedulePage() {
     }
     const off = item.status === 'nghi'
     return (
-      <Button block danger={off} type={off ? 'default' : 'primary'} ghost={!off} onClick={open} style={{ height: 'auto', padding: '4px 6px' }}>
-        <div>{off ? 'Nghỉ' : `${shortTime(item.startTime)}–${shortTime(item.endTime)}`}</div>
-        {item.appointmentCount > 0 && <Tag color="gold" style={{ marginInlineEnd: 0 }}>{item.appointmentCount} lịch hẹn</Tag>}
+      <Button block danger={off} type={off ? 'default' : 'primary'} ghost={!off} onClick={open} style={{ height: 'auto', padding: '4px 10px' }}>
+        {/* nút của Ant Design xếp con theo hàng ngang, nên gói giờ và số lịch hẹn vào một cột để không tràn sang ô bên cạnh */}
+        <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+          <span>{off ? 'Nghỉ' : `${shortTime(item.startTime)}–${shortTime(item.endTime)}`}</span>
+          {item.appointmentCount > 0 && <Tag color="gold" style={{ marginInlineEnd: 0 }}>{item.appointmentCount} lịch hẹn</Tag>}
+        </span>
       </Button>
     )
   }
 
   const columns = [
-    { title: 'Bác sĩ', dataIndex: 'fullName', fixed: 'left', width: 160 },
+    { title: 'Bác sĩ', dataIndex: 'fullName', fixed: 'left', width: 140 },
     ...dates.map((date, i) => ({
       title: (
         <div style={{ textAlign: 'center' }}>
@@ -96,7 +99,8 @@ export function WeekSchedulePage() {
         dataSource={doctors}
         loading={schedule.status === 'idle' || schedule.status === 'loading' || doctorsState.status === 'loading'}
         pagination={false}
-        scroll={{ x: 1000 }}
+        scroll={{ x: 980 }}
+        size="small"
         locale={{ emptyText: 'Chưa có bác sĩ đang làm việc' }}
       />
       <ScheduleCellModal cell={editing} weekStart={weekStart} onClose={() => setEditing(null)} onSaved={reload} />
