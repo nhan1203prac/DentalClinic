@@ -48,6 +48,7 @@ public enum ResponseCode {
     INVALID_STATUS_TRANSITION(HttpStatus.CONFLICT, "Không thể chuyển lịch hẹn sang trạng thái này"),
     DOCTOR_BUSY(HttpStatus.CONFLICT, "Bạn đang khám một người khác, hãy hoàn thành lượt đó trước"),
     EXAM_INCOMPLETE(HttpStatus.CONFLICT, "Chưa đủ thông tin để hoàn thành lượt khám"),
+    EXAM_NOT_EMPTY(HttpStatus.CONFLICT, "Hồ sơ đã có nội dung nên không trả về hàng chờ được"),
     EXAM_NOT_EDITABLE(HttpStatus.CONFLICT, "Chỉ cập nhật được hồ sơ của lượt đang khám"),
     PLAN_NOT_EDITABLE(HttpStatus.CONFLICT, "Lộ trình đã hoàn thành, không sửa được"),
     STEP_NOT_AVAILABLE(HttpStatus.CONFLICT, "Bước điều trị không còn thực hiện được"),

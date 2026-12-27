@@ -24,6 +24,11 @@ import com.dentalclinic.appointment.repository.AppointmentDetailRepository;
 import com.dentalclinic.appointment.repository.AppointmentRepository;
 import com.dentalclinic.examination.entity.ExamRecord;
 import com.dentalclinic.examination.repository.ExamRecordRepository;
+import com.dentalclinic.examination.repository.ToothRecordRepository;
+import com.dentalclinic.examination.entity.ToothRecord;
+import com.dentalclinic.appointment.entity.AppointmentDetail;
+import com.dentalclinic.catalog.entity.DentalService;
+import java.util.List;
 import com.dentalclinic.schedule.entity.WorkSchedule;
 import com.dentalclinic.security.UserPrincipal;
 import com.dentalclinic.account.entity.Doctor;
@@ -38,6 +43,7 @@ class QueueServiceTest {
     private AppointmentRepository appointmentRepository;
     private AppointmentDetailRepository appointmentDetailRepository;
     private WorkScheduleRepository workScheduleRepository;
+    private ToothRecordRepository toothRecordRepository;
     private QueueService service;
 
     @BeforeEach
@@ -46,7 +52,8 @@ class QueueServiceTest {
         appointmentRepository = mock(AppointmentRepository.class);
         appointmentDetailRepository = mock(AppointmentDetailRepository.class);
         workScheduleRepository = mock(WorkScheduleRepository.class);
-        service = new QueueService(examRecordRepository, appointmentRepository, appointmentDetailRepository,
+        toothRecordRepository = mock(ToothRecordRepository.class);
+        service = new QueueService(examRecordRepository, toothRecordRepository, appointmentRepository, appointmentDetailRepository,
                 mock(DoctorRepository.class), workScheduleRepository, Clock.systemUTC());
     }
 
@@ -91,8 +98,10 @@ class QueueServiceTest {
     void rejectsEveryOtherTransition() {
         for (AppointmentStatus from : AppointmentStatus.values()) {
             for (AppointmentStatus to : AppointmentStatus.values()) {
+                // dang_kham -> da_den có test riêng vì còn điều kiện hồ sơ trống
                 boolean allowed = (from == AppointmentStatus.da_den && to == AppointmentStatus.dang_kham)
-                        || (from == AppointmentStatus.dang_kham && to == AppointmentStatus.hoan_thanh);
+                        || (from == AppointmentStatus.dang_kham && to == AppointmentStatus.hoan_thanh)
+                        || (from == AppointmentStatus.dang_kham && to == AppointmentStatus.da_den);
                 if (!allowed) {
                     Appointment appointment = appointment(from, 3);
                     assertEquals(ResponseCode.INVALID_STATUS_TRANSITION, codeOf(to), from + " -> " + to);
@@ -100,6 +109,83 @@ class QueueServiceTest {
                 }
             }
         }
+    }
+
+    // Hồ sơ trống: bỏ chẩn đoán mà appointment() đã đặt sẵn
+    private ExamRecord emptyRecord() {
+        ExamRecord record = examRecordRepository.findByAppointment_AppointmentId(1).orElseThrow();
+        record.setDiagnosis(null);
+        return record;
+    }
+
+    @Test
+    void returnsToTheQueueWhenNothingIsWrittenYet() {
+        Appointment appointment = appointment(AppointmentStatus.dang_kham, 3);
+        emptyRecord();
+
+        assertEquals("da_den", service.changeStatus(1, AppointmentStatus.da_den, DOCTOR).getStatus());
+        assertEquals(AppointmentStatus.da_den, appointment.getStatus());
+    }
+
+    @Test
+    void returnsToTheQueueWithOnlyRegisteredServices() {
+        Appointment appointment = appointment(AppointmentStatus.dang_kham, 3);
+        emptyRecord();
+        DentalService dentalService = new DentalService();
+        dentalService.setServiceName("Lấy cao răng");
+        AppointmentDetail registered = new AppointmentDetail();
+        registered.setStatus(DetailStatus.dang_ky);
+        registered.setAppointment(appointment);
+        registered.setDentalService(dentalService);
+        when(appointmentDetailRepository.findWithServiceByAppointments(any())).thenReturn(List.of(registered));
+
+        assertEquals("da_den", service.changeStatus(1, AppointmentStatus.da_den, DOCTOR).getStatus());
+        assertEquals(AppointmentStatus.da_den, appointment.getStatus());
+    }
+
+    @Test
+    void cannotReturnToTheQueueOnceSomethingIsWritten() {
+        Appointment appointment = appointment(AppointmentStatus.dang_kham, 3);
+        ExamRecord record = emptyRecord();
+        record.setNote("  Bệnh nhân sợ đau ");
+
+        assertEquals(ResponseCode.EXAM_NOT_EMPTY, codeOf(AppointmentStatus.da_den));
+        assertEquals(AppointmentStatus.dang_kham, appointment.getStatus());
+    }
+
+    @Test
+    void cannotReturnToTheQueueOnceADiagnosisOrToothIsRecorded() {
+        Appointment appointment = appointment(AppointmentStatus.dang_kham, 3);
+        // appointment() đã đặt chẩn đoán
+        assertEquals(ResponseCode.EXAM_NOT_EMPTY, codeOf(AppointmentStatus.da_den));
+
+        emptyRecord();
+        when(toothRecordRepository.findByExamRecord_ExamRecordIdOrderByToothNumber(any()))
+                .thenReturn(List.of(new ToothRecord()));
+        assertEquals(ResponseCode.EXAM_NOT_EMPTY, codeOf(AppointmentStatus.da_den));
+        assertEquals(AppointmentStatus.dang_kham, appointment.getStatus());
+    }
+
+    @Test
+    void cannotReturnToTheQueueOnceAServiceIsSettled() {
+        Appointment appointment = appointment(AppointmentStatus.dang_kham, 3);
+        emptyRecord();
+        AppointmentDetail done = new AppointmentDetail();
+        done.setStatus(DetailStatus.da_thuc_hien);
+        when(appointmentDetailRepository.findWithServiceByAppointments(any())).thenReturn(List.of(done));
+
+        assertEquals(ResponseCode.EXAM_NOT_EMPTY, codeOf(AppointmentStatus.da_den));
+        assertEquals(AppointmentStatus.dang_kham, appointment.getStatus());
+    }
+
+    @Test
+    void returningLetsTheDoctorStartAgain() {
+        Appointment appointment = appointment(AppointmentStatus.dang_kham, 3);
+        emptyRecord();
+
+        service.changeStatus(1, AppointmentStatus.da_den, DOCTOR);
+        assertEquals("dang_kham", service.changeStatus(1, AppointmentStatus.dang_kham, DOCTOR).getStatus());
+        assertEquals(AppointmentStatus.dang_kham, appointment.getStatus());
     }
 
     @Test

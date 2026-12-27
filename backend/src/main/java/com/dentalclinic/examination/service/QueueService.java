@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -22,6 +23,7 @@ import com.dentalclinic.appointment.repository.AppointmentRepository;
 import com.dentalclinic.examination.dto.QueueItemDto;
 import com.dentalclinic.examination.entity.ExamRecord;
 import com.dentalclinic.examination.repository.ExamRecordRepository;
+import com.dentalclinic.examination.repository.ToothRecordRepository;
 import com.dentalclinic.security.UserPrincipal;
 import com.dentalclinic.account.entity.Doctor;
 import com.dentalclinic.account.repository.DoctorRepository;
@@ -34,12 +36,14 @@ public class QueueService {
     private static final List<AppointmentStatus> QUEUE_STATUSES =
             List.of(AppointmentStatus.da_den, AppointmentStatus.dang_kham, AppointmentStatus.hoan_thanh);
 
-    // BR-31: bác sĩ chỉ được đi tiếp một bước: da_den -> dang_kham -> hoan_thanh
+    // BR-31: bác sĩ đi tiếp một bước: da_den -> dang_kham -> hoan_thanh. Riêng dang_kham -> da_den (bấm nhầm người)
+    // chỉ được khi hồ sơ còn trống, xử lý riêng ở changeStatus
     private static final Map<AppointmentStatus, AppointmentStatus> DOCTOR_TRANSITIONS = Map.of(
             AppointmentStatus.da_den, AppointmentStatus.dang_kham,
             AppointmentStatus.dang_kham, AppointmentStatus.hoan_thanh);
 
     private final ExamRecordRepository examRecordRepository;
+    private final ToothRecordRepository toothRecordRepository;
     private final AppointmentRepository appointmentRepository;
     private final AppointmentDetailRepository appointmentDetailRepository;
     private final DoctorRepository doctorRepository;
@@ -74,14 +78,17 @@ public class QueueService {
                 .filter(a -> a.getWorkSchedule().getDoctor().getAccount().getAccountId()
                         .equals(user.getAccountId()))
                 .orElseThrow(() -> new AppException(ResponseCode.APPOINTMENT_NOT_FOUND));
-        if (DOCTOR_TRANSITIONS.get(appointment.getStatus()) != next) {
+        boolean revert = appointment.getStatus() == AppointmentStatus.dang_kham && next == AppointmentStatus.da_den;
+        if (!revert && DOCTOR_TRANSITIONS.get(appointment.getStatus()) != next) {
             throw new AppException(ResponseCode.INVALID_STATUS_TRANSITION);
         }
         // Lượt đã tiếp nhận luôn có hồ sơ khám (BR-30)
         ExamRecord record = examRecordRepository.findByAppointment_AppointmentId(appointmentId)
                 .orElseThrow(() -> new AppException(ResponseCode.INVALID_STATUS_TRANSITION,
                         "Lượt khám chưa được tiếp nhận"));
-        if (next == AppointmentStatus.dang_kham) {
+        if (revert) {
+            checkEmpty(record);
+        } else if (next == AppointmentStatus.dang_kham) {
             checkNotBusy(appointment);
         } else {
             checkComplete(record);
@@ -96,6 +103,21 @@ public class QueueService {
                 appointment.getWorkSchedule().getDoctor().getDoctorId(),
                 appointment.getWorkSchedule().getWorkDate(), AppointmentStatus.dang_kham) > 0) {
             throw new AppException(ResponseCode.DOCTOR_BUSY);
+        }
+    }
+
+    // BR-31: chỉ trả về hàng chờ khi bác sĩ chưa ghi gì, để bấm nhầm người thì sửa được mà không mất dữ liệu
+    private void checkEmpty(ExamRecord record) {
+        boolean hasText = Stream.of(record.getSymptoms(), record.getDiagnosis(), record.getTreatmentContent(),
+                record.getNote()).anyMatch(text -> text != null && !text.isBlank());
+        boolean hasTeeth = !toothRecordRepository
+                .findByExamRecord_ExamRecordIdOrderByToothNumber(record.getExamRecordId()).isEmpty();
+        // dịch vụ bệnh nhân đăng ký còn nguyên trạng thái dang_ky; đã chốt hoặc thêm phát sinh thì coi là có nội dung
+        boolean hasSettledService = appointmentDetailRepository
+                .findWithServiceByAppointments(List.of(record.getAppointment().getAppointmentId())).stream()
+                .anyMatch(detail -> detail.getStatus() != DetailStatus.dang_ky);
+        if (hasText || hasTeeth || hasSettledService) {
+            throw new AppException(ResponseCode.EXAM_NOT_EMPTY);
         }
     }
 
